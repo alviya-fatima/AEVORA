@@ -1,0 +1,9 @@
+{
+  "tasks": [
+    {
+      "name": "default config runs",
+      "command": "echo default-ok",
+      "expectStdout": "default-ok"
+    }
+  ]
+}

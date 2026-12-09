@@ -29,6 +29,39 @@ All checks passed.
 - Filters, `--bail`, `--list`, exit codes you can rely on.
 - Written in strict TypeScript, compiles to plain Node.js ESM, **no runtime dependencies**.
 
+## Interactive prompt
+
+Run `aevora` with no arguments to open an interactive prompt (like the OpenAI
+CLI). It drops you into an `aevora>` shell:
+
+```
+$ aevora
+
+AEVORA 0.2.0 — interactive harness
+Type help for commands, quit to exit.
+
+aevora> init
+created aevora.json (session config set)
+aevora> run
+...check results...
+aevora> quit
+bye
+```
+
+| Command | Description |
+| --- | --- |
+| `run [config] [flags]` | Run checks (default: `aevora.json`) |
+| `list [config]` | List checks without running |
+| `use <config>` | Use a config for the rest of the session |
+| `init [file]` | Create a starter `aevora.json` |
+| `version` | Show version |
+| `clear` | Clear the screen |
+| `help` | Show commands |
+| `quit` / `exit` | Exit |
+
+You can force the prompt with `aevora -i` (or `--interactive`). Passing a config
+or flags to `aevora` runs checks directly, e.g. `aevora aevora.json --bail`.
+
 ## Requirements
 
 - Node.js **18+**
@@ -65,12 +98,14 @@ npm link        # exposes the `aevora` command
 ## Usage
 
 ```
-aevora [config] [options]
+aevora                       # open the interactive prompt
+aevora [config] [options]    # run checks directly
 ```
 
 | Option | Description |
 | --- | --- |
 | `-c, --config <path>` | Path to an AEVORA JSON file (default: `aevora.json`) |
+| `-i, --interactive` | Open the interactive prompt |
 | `--filter <regex>` | Only run tasks whose name matches the regex |
 | `--concurrency <n>` | Number of tasks to run in parallel (default: 1) |
 | `--timeout <ms>` | Override the timeout for every task |
