@@ -1,6 +1,4 @@
 import { writeFile, access } from "node:fs/promises";
-import { basename } from "node:path";
-import { homedir } from "node:os";
 import { VERSION, parseArgs } from "./cli.js";
 import { loadConfig, ConfigError } from "./config.js";
 import { runTasks } from "./runner.js";
@@ -107,16 +105,6 @@ async function fileExists(path: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-function shortCwd(): string {
-  const cwd = process.cwd();
-  const home = homedir();
-  if (home && cwd.startsWith(home)) {
-    const rest = cwd.slice(home.length).replace(/^[\\/]/, "");
-    return rest ? "~/" + rest : "~";
-  }
-  return cwd;
 }
 
 function nowTime(): string {
@@ -307,33 +295,11 @@ export async function startTui(): Promise<number> {
       vline(right, top + 1, bottom - 1, "│", tone);
     }
 
-    function separator(row: number, left: number, right: number): void {
-      if (right <= left + 1) return;
-      put(row, left, "├", "dim");
-      put(row, right, "┤", "dim");
-      hline(row, left + 1, right - 1, "─", "dim");
-    }
-
-    function section(row: number, left: number, right: number, label: string): void {
-      if (right <= left + 1) return;
-      put(row, left, "├", "dim");
-      put(row, right, "┤", "dim");
-      hline(row, left + 1, right - 1, "─", "dim");
-      const text = " " + label + " ";
-      put(row, left + 3, text.slice(0, Math.max(0, right - left - 4)), "cyan");
-    }
-
     function paletteItems(): { cmd: string; desc: string }[] {
       const display = input.join("");
       if (!display.startsWith("/") || display.includes(" ")) return [];
       const q = display.toLowerCase();
       return COMMANDS.filter((c) => c.cmd.startsWith(q));
-    }
-
-    function logText(line: LogLine): string {
-      let text = line.spin ? SPIN[frame % SPIN.length]! + " " + line.text : line.mark ? line.mark + " " + line.text : line.text;
-      if (line.suffix) text += "  " + line.suffix;
-      return text;
     }
 
     function drawSidebar(top: number, bottom: number, left: number, right: number): void {
@@ -347,123 +313,39 @@ export async function startTui(): Promise<number> {
       const innerW = innerR - innerL + 1;
       if (innerW < 8 || bottom - top < 8) return;
 
-      const composerTop = bottom - 8;
-      const contentBottom = composerTop - 1;
-      let row = top + 1;
+      const boxBottom = bottom - 2;
+      const boxTop = boxBottom - 2;
+      const inputRow = boxTop + 1;
+      const heroTop = top + 1;
+      const heroBottom = boxTop - 2;
+      const heroAvail = heroBottom - heroTop + 1;
 
-      if (contentBottom - row >= 12 && innerW >= LOGO_WIDTH + 2) {
-        const lines = logoLines();
-        lines.forEach((line, idx) => centeredColor(row++, innerL, innerR, line, idx, lines.length));
-        row++;
-        centered(row++, innerL, innerR, "AUTONOMOUS INTELLIGENCE SYSTEM", "dim");
-        centered(row++, innerL, innerR, "THINK DEEPER. BUILD SMARTER.", "dim");
-        row++;
+      const lines = logoLines();
+      const heroHeight = lines.length + 3;
+      if (innerW >= LOGO_WIDTH + 2 && heroAvail >= heroHeight) {
+        let hrow = heroTop + Math.floor((heroAvail - heroHeight) / 2);
+        lines.forEach((line, idx) => centeredColor(hrow++, innerL, innerR, line, idx, lines.length));
+        hrow++;
+        centered(hrow++, innerL, innerR, "AUTONOMOUS INTELLIGENCE SYSTEM", "dim");
+        centered(hrow++, innerL, innerR, "THINK DEEPER. BUILD SMARTER.", "dim");
       } else {
-        put(row++, innerL, "◢ AEVORA  ·  terminal harness", "logo");
-        row++;
+        put(heroTop, innerL, "◢ AEVORA", "logo");
       }
-
-      section(row, left, right, "SYSTEM MESSAGE");
-      row++;
 
       const items = paletteItems();
       if (items.length > 0) {
-        const max = Math.max(0, Math.min(items.length, contentBottom - row + 1));
+        const max = Math.min(items.length, 6, Math.max(0, boxTop - heroTop - 1));
         for (let i = 0; i < max; i++) {
           const item = items[i]!;
           const sel = i === paletteSel;
           const marker = sel ? "❯ " : "  ";
           const cmd = item.cmd.padEnd(9, " ");
-          put(row, innerL, marker, sel ? "cyan" : "dim");
-          put(row, innerL + 2, cmd, sel ? "logo" : "default");
-          put(row, innerL + 12, item.desc.slice(0, Math.max(0, innerW - 12)), "dim");
-          row++;
-        }
-      } else {
-        const recent = log.filter((l) => l.text.trim()).slice(-3);
-        const welcome = recent.length
-          ? recent
-          : [
-              logLine({ text: "Welcome back.", tone: "default" }),
-              logLine({ text: "AEVORA is initialized and ready.", tone: "default" }),
-              logLine({ text: "What are we building today?", tone: "cyan" }),
-            ];
-        for (const line of welcome) {
-          if (row > contentBottom) break;
-          put(row++, innerL, logText(line).slice(0, innerW), line.tone);
+          const prow = boxTop - max + i;
+          put(prow, innerL, marker, sel ? "cyan" : "dim");
+          put(prow, innerL + 2, cmd, sel ? "logo" : "default");
+          put(prow, innerL + 12, item.desc.slice(0, Math.max(0, innerW - 12)), "dim");
         }
       }
-      row++;
-
-      if (contentBottom - row >= 16 && innerW >= 52) {
-        section(row, left, right, "QUICK ACTIONS");
-        row++;
-        const cardCount = 3;
-        const gap = 2;
-        const cardW = Math.max(12, Math.floor((innerW - gap * (cardCount - 1)) / cardCount));
-        const cards = [
-          { tag: "[01]", title: "BUILD", desc: "Start a new run" },
-          { tag: "[02]", title: "RESEARCH", desc: "List the checks" },
-          { tag: "[03]", title: "ANALYZE", desc: "Inspect the config" },
-        ];
-        for (let i = 0; i < cardCount; i++) {
-          const c = cards[i]!;
-          const l = innerL + i * (cardW + gap);
-          const r = Math.min(innerR, l + cardW - 1);
-          if (r - l < 8) continue;
-          drawBox(row, l, row + 4, r, "dim");
-          put(row + 1, l + 2, c.tag, "cyan");
-          put(row + 2, l + 2, c.title, "bold");
-          put(row + 3, l + 2, c.desc.slice(0, r - l - 4), "dim");
-        }
-        row += 6;
-      }
-
-      if (contentBottom - row >= 4) {
-        section(row, left, right, "SYSTEM STATUS");
-        row++;
-        const cfg = sessionConfig ? basename(sessionConfig) : "none";
-        const statuses = [
-          "AEVORA runtime initialized",
-          `Workspace synchronized  (${shortCwd()})`,
-          `Config resolved  (${cfg} · ${configTasks} task${configTasks === 1 ? "" : "s"})`,
-          "Execution environment ready",
-        ];
-        for (const s of statuses) {
-          if (row > contentBottom) break;
-          put(row, innerL, "[OK]", "green");
-          put(row, innerL + 5, s.slice(0, Math.max(0, innerW - 5)), "default");
-          row++;
-        }
-        row++;
-      }
-
-      if (row <= contentBottom - 1) {
-        section(row, left, right, "ACTIVITY");
-        row++;
-        const max = Math.max(0, contentBottom - row + 1);
-        const recent = log.filter((l) => l.text.trim()).slice(-max);
-        for (const line of recent) {
-          if (row > contentBottom) break;
-          put(row, innerL, `[${line.time ?? "--:--:--"}]`, "dim");
-          put(row, innerL + 11, logText(line).slice(0, Math.max(0, innerW - 11)), line.tone);
-          row++;
-        }
-      }
-
-      separator(composerTop, left, right);
-      put(composerTop + 1, innerL, "◢  AEVORA", "logo");
-      const mode = "MODE: AUTONOMOUS";
-      put(composerTop + 1, innerR - mode.length + 1, mode, "dim");
-
-      const last = [...log].reverse().find((l) => l.text.trim());
-      const msg = last ? last.text : "Type /help for commands, or describe what you want to build.";
-      put(composerTop + 2, innerL, "❯", "cyan");
-      put(composerTop + 2, innerL + 2, msg.slice(0, Math.max(0, innerW - 2)), "dim");
-
-      const boxTop = composerTop + 3;
-      const inputRow = composerTop + 4;
-      const boxBottom = composerTop + 5;
       put(boxTop, innerL, "┌", "dim");
       put(boxTop, innerR, "┐", "dim");
       hline(boxTop, innerL + 1, innerR - 1, "─", "dim");
@@ -484,9 +366,6 @@ export async function startTui(): Promise<number> {
       }
       caretRow = inputRow;
       caretCol = innerL + 4 + shown.length;
-
-      const quick = "/help   /run   /list   /use   /init   /clear   /exit";
-      put(bottom - 1, innerL, quick.slice(0, innerW), "dim");
     }
 
     function render(): void {
@@ -503,31 +382,14 @@ export async function startTui(): Promise<number> {
       put(1, cols - 3 - conn.length, conn, "green");
       hline(2, 3, cols - 4, "─", "dim");
 
-      const footerRow = rows - 2;
       const bodyTop = 3;
-      const bodyBottom = rows - 3;
+      const bodyBottom = rows - 2;
       const sideW = cols >= 88 && rows >= 20 ? Math.min(24, Math.max(18, Math.floor(cols * 0.22))) : 0;
       const mainL = sideW > 0 ? sideW + 4 : 2;
       const mainR = cols - 3;
 
       if (sideW > 0) drawSidebar(bodyTop, bodyBottom, 2, sideW + 1);
       drawMain(bodyTop, bodyBottom, mainL, mainR);
-
-      const cfg = sessionConfig ? basename(sessionConfig) : "none";
-      const footerParts = [
-        "SESSION: DEFAULT",
-        "AGENT: AUTO DEV",
-        `CONFIG: ${cfg} (${configTasks})`,
-        "ENV: LOCAL",
-        "LATENCY: --",
-      ];
-      let footer = "";
-      for (const part of footerParts) {
-        const next = footer ? footer + "     " + part : part;
-        if (next.length > cols - 6) break;
-        footer = next;
-      }
-      put(footerRow, 3, footer, "dim");
 
       let out = "\u001b[?25l";
       for (let r = 0; r < rows; r++) {
