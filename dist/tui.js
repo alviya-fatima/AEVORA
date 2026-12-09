@@ -126,6 +126,7 @@ export async function startTui() {
                 case "dim":
                     return paint("90");
                 case "green":
+                    return paint("92");
                 case "cyan":
                     return paint("97");
                 case "yellow":
@@ -271,68 +272,65 @@ export async function startTui() {
             const q = display.toLowerCase();
             return COMMANDS.filter((c) => c.cmd.startsWith(q));
         }
-        function drawSidebar(top, bottom, left, right) {
-            drawBox(top, left, bottom, right);
-        }
-        function drawMain(top, bottom, left, right) {
-            drawBox(top, left, bottom, right);
-            const innerL = left + 2;
-            const innerR = right - 2;
-            const innerW = innerR - innerL + 1;
-            if (innerW < 8 || bottom - top < 8)
-                return;
-            const boxBottom = bottom - 2;
-            const boxTop = boxBottom - 2;
-            const inputRow = boxTop + 1;
-            const heroTop = top + 1;
-            const heroBottom = boxTop - 2;
-            const heroAvail = heroBottom - heroTop + 1;
+        function drawScreen(rows, cols) {
+            put(0, 0, "◢ AEVORA", "logo");
+            const conn = "connected";
+            const connCol = Math.max(2, cols - conn.length);
+            put(0, connCol - 2, "●", "green");
+            put(0, connCol, conn, "dim");
+            const subtitle = "I'm your JARVIS I can do anything for you, ask me...?";
             const lines = logoLines();
-            const heroHeight = lines.length + 3;
-            if (innerW >= LOGO_WIDTH + 2 && heroAvail >= heroHeight) {
-                let hrow = heroTop + Math.floor((heroAvail - heroHeight) / 2);
-                lines.forEach((line, idx) => centeredColor(hrow++, innerL, innerR, line, idx, lines.length));
-                hrow++;
-                centered(hrow++, innerL, innerR, "AUTONOMOUS INTELLIGENCE SYSTEM", "dim");
-                centered(hrow++, innerL, innerR, "THINK DEEPER. BUILD SMARTER.", "dim");
+            const showLogo = cols >= LOGO_WIDTH + 2 && rows >= 15;
+            const blockHeight = showLogo ? lines.length + 4 : 4;
+            let row = Math.max(1, Math.floor((rows - blockHeight) / 2));
+            if (showLogo) {
+                lines.forEach((line, idx) => centeredColor(row++, 0, cols - 1, line, idx, lines.length));
+                row++;
             }
             else {
-                put(heroTop, innerL, "◢ AEVORA", "logo");
+                centered(row++, 0, cols - 1, "◢ AEVORA", "logo");
+                row++;
             }
+            centered(row++, 0, cols - 1, subtitle, "dim");
+            row++;
+            const boxTop = row;
+            const inputRow = boxTop + 1;
+            const boxBottom = boxTop + 2;
+            const right = cols - 1;
             const items = paletteItems();
             if (items.length > 0) {
-                const max = Math.min(items.length, 6, Math.max(0, boxTop - heroTop - 1));
+                const max = Math.min(items.length, 6, Math.max(0, boxTop - 2));
                 for (let i = 0; i < max; i++) {
                     const item = items[i];
                     const sel = i === paletteSel;
                     const marker = sel ? "❯ " : "  ";
                     const cmd = item.cmd.padEnd(9, " ");
                     const prow = boxTop - max + i;
-                    put(prow, innerL, marker, sel ? "cyan" : "dim");
-                    put(prow, innerL + 2, cmd, sel ? "logo" : "default");
-                    put(prow, innerL + 12, item.desc.slice(0, Math.max(0, innerW - 12)), "dim");
+                    put(prow, 2, marker, sel ? "cyan" : "dim");
+                    put(prow, 4, cmd, sel ? "logo" : "default");
+                    put(prow, 14, item.desc.slice(0, Math.max(0, cols - 16)), "dim");
                 }
             }
-            put(boxTop, innerL, "┌", "dim");
-            put(boxTop, innerR, "┐", "dim");
-            hline(boxTop, innerL + 1, innerR - 1, "─", "dim");
-            put(boxBottom, innerL, "└", "dim");
-            put(boxBottom, innerR, "┘", "dim");
-            hline(boxBottom, innerL + 1, innerR - 1, "─", "dim");
-            put(inputRow, innerL, "│", "dim");
-            put(inputRow, innerR, "│", "dim");
+            put(boxTop, 0, "┌", "dim");
+            put(boxTop, right, "┐", "dim");
+            hline(boxTop, 1, right - 1, "─", "dim");
+            put(boxBottom, 0, "└", "dim");
+            put(boxBottom, right, "┘", "dim");
+            hline(boxBottom, 1, right - 1, "─", "dim");
+            put(inputRow, 0, "│", "dim");
+            put(inputRow, right, "│", "dim");
             const display = input.join("");
-            const maxInput = Math.max(0, innerW - 4);
+            const maxInput = Math.max(0, cols - 6);
             const shown = display.length > maxInput ? display.slice(-maxInput) : display;
-            put(inputRow, innerL + 1, "> ", "cyan");
+            put(inputRow, 2, "> ", "cyan");
             if (shown) {
-                put(inputRow, innerL + 3, shown, "default");
+                put(inputRow, 4, shown, "default");
             }
             else {
-                put(inputRow, innerL + 3, "Ask AEVORA anything...", "dim");
+                put(inputRow, 4, "Ask AEVORA anything...", "dim");
             }
             caretRow = inputRow;
-            caretCol = innerL + 4 + shown.length;
+            caretCol = 5 + shown.length;
         }
         function render() {
             if (cleaned)
@@ -340,21 +338,7 @@ export async function startTui() {
             const cols = Math.max(20, process.stdout.columns || 80);
             const rows = Math.max(8, process.stdout.rows || 24);
             initGrid(rows, cols);
-            drawBox(0, 0, rows - 1, cols - 1, "dim");
-            put(1, 2, "◢ AEVORA", "logo");
-            const title = "AUTONOMOUS DEVELOPMENT ENVIRONMENT";
-            centered(1, 2, cols - 2, title, "dim");
-            const conn = "● CONNECTED";
-            put(1, cols - 3 - conn.length, conn, "green");
-            hline(2, 3, cols - 4, "─", "dim");
-            const bodyTop = 3;
-            const bodyBottom = rows - 2;
-            const sideW = cols >= 88 && rows >= 20 ? Math.min(24, Math.max(18, Math.floor(cols * 0.22))) : 0;
-            const mainL = sideW > 0 ? sideW + 4 : 2;
-            const mainR = cols - 3;
-            if (sideW > 0)
-                drawSidebar(bodyTop, bodyBottom, 2, sideW + 1);
-            drawMain(bodyTop, bodyBottom, mainL, mainR);
+            drawScreen(rows, cols);
             let out = "\u001b[?25l";
             for (let r = 0; r < rows; r++) {
                 const cells = grid[r];
