@@ -1,13 +1,13 @@
-# term-harness
+# AEVORA
 
-A tiny, **zero-runtime-dependency** terminal harness for running declarative
-command checks and reporting pass/fail. Write your checks in a JSON file, run
-one command, get a clean colored report and a meaningful exit code.
+**AEVORA** is a tiny, **zero-runtime-dependency** terminal harness for running
+declarative command checks and reporting pass/fail. Write your checks in a JSON
+file, run one command, get a clean colored report and a meaningful exit code.
 
 ```
-$ term-harness examples/harness.json
+$ aevora examples/aevora.json
 
-term-harness · running 5 tasks
+aevora · running 5 tasks
 
 ✓ pass  node is available  142ms
 ✓ pass  stdout is captured  128ms
@@ -38,39 +38,39 @@ All checks passed.
 ### One-line (remote)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/alviya-fatima/term-harness/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.sh | bash
 ```
 
 This downloads the repo, installs dev dependencies, builds it, and links the
-`term-harness` (and shorter `harness`) command onto your PATH.
+`aevora` command onto your PATH.
 
 ### From a clone
 
 ```sh
-git clone https://github.com/alviya-fatima/term-harness.git
-cd term-harness
+git clone https://github.com/alviya-fatima/AEVORA.git
+cd AEVORA
 ./install.sh
 ```
 
 ### Manual
 
 ```sh
-git clone https://github.com/alviya-fatima/term-harness.git
-cd term-harness
+git clone https://github.com/alviya-fatima/AEVORA.git
+cd AEVORA
 npm install
 npm run build
-npm link        # exposes the `term-harness` and `harness` commands
+npm link        # exposes the `aevora` command
 ```
 
 ## Usage
 
 ```
-term-harness [config] [options]
+aevora [config] [options]
 ```
 
 | Option | Description |
 | --- | --- |
-| `-c, --config <path>` | Path to a harness JSON file (default: `harness.json`) |
+| `-c, --config <path>` | Path to an AEVORA JSON file (default: `aevora.json`) |
 | `--filter <regex>` | Only run tasks whose name matches the regex |
 | `--concurrency <n>` | Number of tasks to run in parallel (default: 1) |
 | `--timeout <ms>` | Override the timeout for every task |
@@ -90,9 +90,9 @@ term-harness [config] [options]
 | `1` | One or more checks failed |
 | `2` | Usage or configuration error |
 
-## Writing a harness file
+## Writing an AEVORA file
 
-The default file is `harness.json` in the current directory.
+The default file is `aevora.json` in the current directory.
 
 ```json
 {
@@ -160,7 +160,7 @@ object with `contains` (substring) and/or `matches` (regular expression).
 npm install
 npm run build      # compile TypeScript to dist/
 npm test           # build + run the self-tests (node:test)
-npm run selfcheck  # run the harness against examples/harness.json
+npm run selfcheck  # run AEVORA against examples/aevora.json
 ```
 
 ## License
