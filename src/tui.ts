@@ -974,9 +974,9 @@ export async function startTui(): Promise<number> {
     process.stdin.on("data", onData);
     process.stdout.on("resize", render);
     const animTimer = setInterval(() => {
-      frame = (frame + 1) % 100000;
+      frame += 2 / 3;
       render();
-    }, 90);
+    }, 60);
     timers.add(animTimer);
     say("Welcome back.", "default");
     say("AEVORA is initialized and ready.", "default");
