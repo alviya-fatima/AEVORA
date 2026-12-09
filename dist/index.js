@@ -1,10 +1,24 @@
 #!/usr/bin/env node
 import { main } from "./cli.js";
 import { startInteractive } from "./interactive.js";
+import { startTui } from "./tui.js";
 const argv = process.argv.slice(2);
+const isTTY = Boolean(process.stdin.isTTY) && Boolean(process.stdout.isTTY);
+const wantsMini = argv.includes("--mini");
 const forceInteractive = argv.includes("-i") || argv.includes("--interactive");
-const wantsInteractive = forceInteractive || (argv.length === 0 && Boolean(process.stdin.isTTY));
-const task = wantsInteractive ? startInteractive() : main(argv);
+let task;
+if (wantsMini) {
+    task = startInteractive();
+}
+else if (forceInteractive) {
+    task = isTTY ? startTui() : startInteractive();
+}
+else if (argv.length === 0 && isTTY) {
+    task = startTui();
+}
+else {
+    task = main(argv);
+}
 task
     .then((code) => {
     process.exitCode = code;
