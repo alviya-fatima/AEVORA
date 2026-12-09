@@ -65,32 +65,46 @@ aevora              # opens the full-screen TUI
 
 ## Interactive TUI
 
-Run `aevora` with no arguments to open a full-screen terminal UI: a big AEVORA
-wordmark, a scrollable transcript, live braille spinners while checks run, a
-rounded composer pinned to the bottom, and a centered status footer.
+Run `aevora` with no arguments to open a full-screen, cyberpunk-style control
+deck: a framed header with live status, a left sidebar (agents, sessions,
+explorer, tools, settings), a hero panel with the AEVORA wordmark, a system
+message area, quick-action cards, system status and activity feeds, and an input
+composer pinned to the bottom.
 
 ```
-$ aevora
-
-                    ███  █████ █   █  ███  ████   ███
-                    █   █ █     █   █ █   █ █   █ █   █
-                    █████ ████  █   █ █   █ ████  █████
-                    █   █ █      █ █  █   █ █  █  █   █
-                    █   █ █████   █    ███  █   █ █   █
-
-                     terminal harness · v0.3.0
-
-            type /run to run checks  ·  /help for commands
-
-╭──────────────────────────────────────────────────────────────╮
-│ › run                                                         │
-╰──────────────────────────────────────────────────────────────╯
-        ~/my-project · aevora.json (5 tasks) · v0.3.0
+┌────────────────────────────────────────────────────────────────────────────┐
+│ ◢ AEVORA               AUTONOMOUS DEVELOPMENT ENVIRONMENT      ● CONNECTED  │
+│  ──────────────────────────────────────────────────────────────────────────  │
+│ ┌────────────────────┐  ┌────────────────────────────────────────────────┐ │
+│ │ ◢ AEVORA           │  │              ▄▀▀▀ ▄▀▀▀ ▄▀▀▀ ▄▀▀▀ ▄▀▀▀ ▄▀▀▀       │ │
+│ │ ─────────────────  │  │              █▄▄  █▄▄  █▄▄  █▄▄  █▄▄  █▄▄        │ │
+│ │ > Agents           │  │                   A E V O R A                  │ │
+│ │   ◈ Auto Dev       │  │        AUTONOMOUS INTELLIGENCE SYSTEM          │ │
+│ │ > EXPLORER         │  │         THINK DEEPER. BUILD SMARTER.           │ │
+│ │   ▾ aevora.json    │  ├── SYSTEM MESSAGE ───────────────────────────────┤ │
+│ │     ▸ build        │  │ Welcome back.  AEVORA is ready.                │ │
+│ │                    │  ├── SYSTEM STATUS ────────────────────────────────┤ │
+│ │                    │  │ [OK] Config resolved (aevora.json · 5 tasks)    │ │
+│ │                    │  ├── ACTIVITY ─────────────────────────────────────┤ │
+│ │                    │  │ [20:41:02]  running 5 checks from aevora.json   │ │
+│ │ ┌────────────────┐ │  ├────────────────────────────────────────────────┤ │
+│ │ │ AEVORA CORE    │ │  │ ◢  AEVORA                    MODE: AUTONOMOUS   │ │
+│ │ │ v0.3.0         │ │  │ ┌────────────────────────────────────────────┐ │ │
+│ │ └────────────────┘ │  │ │> Ask AEVORA anything...                    │ │ │
+│ └────────────────────┘  │ └────────────────────────────────────────────┘ │ │
+│                         │ /help  /run  /list  /use  /init  /clear /exit   │ │
+│                         └────────────────────────────────────────────────┘ │
+│ SESSION: DEFAULT   AGENT: AUTO DEV   CONFIG: aevora.json (5)   ENV: LOCAL   │
+└────────────────────────────────────────────────────────────────────────────┘
 ```
+
+The layout is responsive: on narrower terminals the sidebar collapses and
+lower-priority panels are hidden, keeping the composer and activity visible.
 
 Type `/` to open the command palette (with live filtering and `Tab` completion).
-`↑`/`↓` browse history, `Esc` clears the line (again clears the transcript),
-`Ctrl+C` quits.
+`↑`/`↓` browse history, `Esc` clears the line (again clears the activity log),
+`Ctrl+C` quits. While checks run, activity rows show braille spinners and settle
+to `✓` / `✗` / `•` with their durations.
 
 | Command | Description |
 | --- | --- |
@@ -99,7 +113,7 @@ Type `/` to open the command palette (with live filtering and `Tab` completion).
 | `/use <config>` | Use a config for the rest of the session |
 | `/init [file]` | Create a starter `aevora.json` |
 | `/version` | Show version |
-| `/clear` | Clear the transcript |
+| `/clear` | Clear the activity log |
 | `/help` | Show commands |
 | `/quit` / `/exit` | Exit |
 

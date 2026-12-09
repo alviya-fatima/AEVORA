@@ -12,6 +12,7 @@ type Tone = "default" | "dim" | "green" | "red" | "yellow" | "cyan" | "bold" | "
 interface LogLine {
   text: string;
   tone: Tone;
+  time?: string;
   spin?: boolean;
   mark?: string;
   suffix?: string;
@@ -19,22 +20,19 @@ interface LogLine {
   childTone?: Tone;
 }
 
-const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+interface Cell {
+  ch: string;
+  tone: Tone;
+}
 
-const FONT: Record<string, string[]> = {
-  A: [" ███ ", "█   █", "█████", "█   █", "█   █"],
-  E: ["█████", "█    ", "████ ", "█    ", "█████"],
-  V: ["█   █", "█   █", "█   █", " █ █ ", "  █  "],
-  O: [" ███ ", "█   █", "█   █", "█   █", " ███ "],
-  R: ["████ ", "█   █", "████ ", "█  █ ", "█   █"],
-};
+const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
 const COMMANDS: { cmd: string; desc: string }[] = [
   { cmd: "/run", desc: "Run checks (session config)" },
   { cmd: "/list", desc: "List checks without running" },
   { cmd: "/use", desc: "Use a config for this session" },
   { cmd: "/init", desc: "Create a starter aevora.json" },
-  { cmd: "/clear", desc: "Clear the transcript" },
+  { cmd: "/clear", desc: "Clear the activity log" },
   { cmd: "/help", desc: "Show help" },
   { cmd: "/version", desc: "Show version" },
   { cmd: "/quit", desc: "Exit AEVORA" },
@@ -55,31 +53,6 @@ const STARTER_CONFIG = `{
   ]
 }
 `;
-
-const PLACEHOLDER = "type /run to run checks, /help for commands";
-
-function buildLogo(): string[] {
-  const word = "AEVORA";
-  const rows = FONT.A!.length;
-  const out: string[] = [];
-  for (let r = 0; r < rows; r++) {
-    out.push(
-      Array.from(word)
-        .map((ch) => FONT[ch]![r]!)
-        .join(" "),
-    );
-  }
-  return out;
-}
-
-function wrapPlain(text: string, width: number): string[] {
-  const t = text.replace(/\t/g, "  ").replace(/\r/g, "");
-  if (width <= 0) return [t];
-  if (t.length <= width) return [t];
-  const out: string[] = [];
-  for (let i = 0; i < t.length; i += width) out.push(t.slice(i, i + width));
-  return out;
-}
 
 function tokenize(line: string): string[] {
   const tokens: string[] = [];
@@ -113,6 +86,20 @@ async function fileExists(path: string): Promise<boolean> {
   }
 }
 
+function shortCwd(): string {
+  const cwd = process.cwd();
+  const home = homedir();
+  if (home && cwd.startsWith(home)) {
+    const rest = cwd.slice(home.length).replace(/^[\\/]/, "");
+    return rest ? "~/" + rest : "~";
+  }
+  return cwd;
+}
+
+function nowTime(): string {
+  return new Date().toTimeString().slice(0, 8);
+}
+
 export async function startTui(): Promise<number> {
   return new Promise<number>((resolve) => {
     const theme = createTheme(shouldUseColor(process.stdout, false));
@@ -129,13 +116,26 @@ export async function startTui(): Promise<number> {
     let cleaned = false;
     let sessionConfig: string | undefined;
     let configTasks = 0;
+    let configTaskNames: string[] = [];
 
     const taskRows = new Map<number, LogLine>();
     const timers = new Set<NodeJS.Timeout>();
-
     const decoder = new TextDecoder();
     let buf = "";
     let escTimer: NodeJS.Timeout | null = null;
+
+    let grid: Cell[][] = [];
+    let caretRow = 0;
+    let caretCol = 1;
+
+    function logLine(line: LogLine): LogLine {
+      if (!line.time && line.text) line.time = nowTime();
+      return line;
+    }
+
+    function say(text: string, tone: Tone = "default"): void {
+      log.push(logLine({ text, tone }));
+    }
 
     function colorTone(tone: Tone, text: string): string {
       switch (tone) {
@@ -158,11 +158,72 @@ export async function startTui(): Promise<number> {
       }
     }
 
-    function shortCwd(): string {
-      const cwd = process.cwd();
-      const home = homedir();
-      if (home && cwd.startsWith(home)) return "~" + cwd.slice(home.length);
-      return cwd;
+    function initGrid(rows: number, cols: number): void {
+      grid = Array.from({ length: rows }, () =>
+        Array.from({ length: cols }, () => ({ ch: " ", tone: "default" as Tone })),
+      );
+    }
+
+    function put(row: number, col: number, text: string, tone: Tone = "default"): void {
+      if (row < 0 || row >= grid.length) return;
+      const cells = grid[row];
+      if (!cells) return;
+      for (let i = 0; i < text.length; i++) {
+        const c = col + i;
+        if (c >= 0 && c < cells.length) cells[c] = { ch: text[i]!, tone };
+      }
+    }
+
+    function centered(row: number, left: number, right: number, text: string, tone: Tone): void {
+      const width = right - left + 1;
+      if (width <= 0) return;
+      const t = text.length > width ? text.slice(0, width) : text;
+      put(row, left + Math.floor((width - t.length) / 2), t, tone);
+    }
+
+    function hline(row: number, c1: number, c2: number, ch = "─", tone: Tone = "dim"): void {
+      if (row < 0 || row >= grid.length) return;
+      const cells = grid[row];
+      if (!cells) return;
+      for (let c = c1; c <= c2; c++) {
+        if (c >= 0 && c < cells.length) cells[c] = { ch, tone };
+      }
+    }
+
+    function vline(col: number, r1: number, r2: number, ch = "│", tone: Tone = "dim"): void {
+      for (let r = r1; r <= r2; r++) {
+        if (r < 0 || r >= grid.length) continue;
+        const cells = grid[r];
+        if (cells && col >= 0 && col < cells.length) cells[col] = { ch, tone };
+      }
+    }
+
+    function drawBox(top: number, left: number, bottom: number, right: number, tone: Tone = "dim"): void {
+      if (bottom <= top || right <= left) return;
+      put(top, left, "┌", tone);
+      put(top, right, "┐", tone);
+      put(bottom, left, "└", tone);
+      put(bottom, right, "┘", tone);
+      hline(top, left + 1, right - 1, "─", tone);
+      hline(bottom, left + 1, right - 1, "─", tone);
+      vline(left, top + 1, bottom - 1, "│", tone);
+      vline(right, top + 1, bottom - 1, "│", tone);
+    }
+
+    function separator(row: number, left: number, right: number): void {
+      if (right <= left + 1) return;
+      put(row, left, "├", "dim");
+      put(row, right, "┤", "dim");
+      hline(row, left + 1, right - 1, "─", "dim");
+    }
+
+    function section(row: number, left: number, right: number, label: string): void {
+      if (right <= left + 1) return;
+      put(row, left, "├", "dim");
+      put(row, right, "┤", "dim");
+      hline(row, left + 1, right - 1, "─", "dim");
+      const text = " " + label + " ";
+      put(row, left + 3, text.slice(0, Math.max(0, right - left - 4)), "cyan");
     }
 
     function paletteItems(): { cmd: string; desc: string }[] {
@@ -172,140 +233,282 @@ export async function startTui(): Promise<number> {
       return COMMANDS.filter((c) => c.cmd.startsWith(q));
     }
 
-    function buildLogLines(width: number): { text: string; tone: Tone }[] {
-      const res: { text: string; tone: Tone }[] = [];
-      for (const row of log) {
-        let prefix = "";
-        if (row.spin) prefix = SPIN[frame % SPIN.length]! + " ";
-        else if (row.mark) prefix = row.mark + " ";
-        let body = prefix + row.text;
-        if (row.suffix) body += "  " + row.suffix;
-        for (const l of wrapPlain(body, width)) res.push({ text: l, tone: row.tone });
-        if (row.children) {
-          for (const c of row.children) {
-            for (const l of wrapPlain("   " + c, width)) res.push({ text: l, tone: row.childTone ?? "dim" });
-          }
+    function logText(line: LogLine): string {
+      let text = line.spin ? SPIN[frame % SPIN.length]! + " " + line.text : line.mark ? line.mark + " " + line.text : line.text;
+      if (line.suffix) text += "  " + line.suffix;
+      return text;
+    }
+
+    function drawSidebar(top: number, bottom: number, left: number, right: number): void {
+      drawBox(top, left, bottom, right);
+      const innerL = left + 2;
+      const innerR = right - 1;
+      const innerW = innerR - innerL + 1;
+      if (innerW < 4 || bottom - top < 6) return;
+
+      let row = top + 1;
+      put(row, innerL, "◢ AEVORA", "logo");
+      row++;
+      hline(row, innerL, innerR, "─", "dim");
+      row += 2;
+
+      const cfgName = sessionConfig ? basename(sessionConfig) : "no config";
+      const sections: { title: string; items: { text: string; tone: Tone }[] }[] = [
+        { title: "Agents", items: [
+          { text: "◈ Auto Dev", tone: "green" },
+          { text: "◇ Researcher", tone: "dim" },
+          { text: "◇ Code Auditor", tone: "dim" },
+          { text: "◇ Bug Hunter", tone: "dim" },
+          { text: "◇ Creative", tone: "dim" },
+        ] },
+        { title: "Sessions", items: [
+          { text: "● Current", tone: "green" },
+          { text: "○ Project Alpha", tone: "dim" },
+          { text: "○ Phantom", tone: "dim" },
+          { text: "+ New Session", tone: "cyan" },
+        ] },
+        { title: "EXPLORER", items: [
+          { text: "▾ " + cfgName, tone: "cyan" },
+          ...configTaskNames.slice(0, 5).map((n) => ({ text: "  ▸ " + n.slice(0, innerW - 4), tone: "dim" as Tone })),
+          ...(configTasks
+            ? [{ text: `  ${configTasks} check${configTasks === 1 ? "" : "s"}`, tone: "dim" as Tone }]
+            : []),
+        ] },
+        { title: "TOOLS", items: [
+          { text: "◇ Terminal", tone: "dim" },
+          { text: "◇ Browser", tone: "dim" },
+          { text: "◇ MCP", tone: "dim" },
+          { text: "◇ Git", tone: "dim" },
+        ] },
+        { title: "SETTINGS", items: [
+          { text: "◇ Configuration", tone: "dim" },
+          { text: "◇ Models", tone: "dim" },
+          { text: "◇ Permissions", tone: "dim" },
+        ] },
+      ];
+
+      const coreTop = bottom - 4;
+      for (const section of sections) {
+        if (row >= coreTop - 1) break;
+        put(row, innerL, "> " + section.title, "bold");
+        row++;
+        for (const item of section.items) {
+          if (row >= coreTop - 1) break;
+          put(row, innerL, "  " + item.text.slice(0, innerW - 2), item.tone);
+          row++;
+        }
+        row++;
+      }
+
+      if (coreTop > top + 2) {
+        drawBox(coreTop, left + 1, bottom - 1, right - 1, "dim");
+        put(coreTop + 1, left + 3, "AEVORA CORE", "bold");
+        put(coreTop + 2, left + 3, "v" + VERSION, "dim");
+      }
+    }
+
+    function drawMain(top: number, bottom: number, left: number, right: number): void {
+      drawBox(top, left, bottom, right);
+      const innerL = left + 2;
+      const innerR = right - 2;
+      const innerW = innerR - innerL + 1;
+      if (innerW < 8 || bottom - top < 8) return;
+
+      const composerTop = bottom - 7;
+      const contentBottom = composerTop - 1;
+      let row = top + 1;
+
+      if (contentBottom - row >= 7) {
+        const logoTop = Array(6).fill("▄▀▀▀").join(" ");
+        const logoBottom = Array(6).fill("█▄▄ ").join(" ");
+        centered(row++, innerL, innerR, logoTop, "logo");
+        centered(row++, innerL, innerR, logoBottom, "logo");
+        centered(row++, innerL, innerR, "A E V O R A", "cyan");
+        centered(row++, innerL, innerR, "AUTONOMOUS INTELLIGENCE SYSTEM", "dim");
+        centered(row++, innerL, innerR, "THINK DEEPER. BUILD SMARTER.", "dim");
+        row++;
+      } else {
+        put(row++, innerL, "◢ AEVORA  ·  terminal harness", "logo");
+        row++;
+      }
+
+      section(row, left, right, "SYSTEM MESSAGE");
+      row++;
+
+      const items = paletteItems();
+      if (items.length > 0) {
+        const max = Math.max(1, Math.min(items.length, contentBottom - row));
+        for (let i = 0; i < max; i++) {
+          const item = items[i]!;
+          const sel = i === paletteSel;
+          const marker = sel ? "❯ " : "  ";
+          const cmd = item.cmd.padEnd(9, " ");
+          put(row, innerL, marker, sel ? "cyan" : "default");
+          put(row, innerL + 2, cmd, sel ? "logo" : "cyan");
+          put(row, innerL + 12, item.desc.slice(0, innerW - 12), "dim");
+          row++;
+        }
+      } else {
+        const recent = log.filter((l) => l.text.trim()).slice(-3);
+        const welcome = recent.length
+          ? recent
+          : [
+              logLine({ text: "Welcome back.", tone: "default" }),
+              logLine({ text: "AEVORA is initialized and ready.", tone: "default" }),
+              logLine({ text: "What are we building today?", tone: "cyan" }),
+            ];
+        for (const line of welcome) {
+          if (row > contentBottom) break;
+          put(row++, innerL, logText(line).slice(0, innerW), line.tone);
         }
       }
-      return res;
-    }
+      row++;
 
-    function homeView(height: number, boxW: number, leftPad: number): string[] {
-      if (height <= 0) return [];
-      let content: { t: string; tone: Tone }[] = buildLogo().map((l) => ({ t: l, tone: "logo" as Tone }));
-      content.push({ t: "", tone: "dim" });
-      content.push({ t: `terminal harness · v${VERSION}`, tone: "dim" });
-      content.push({ t: "", tone: "dim" });
-      content.push({ t: "type /run to run checks  ·  /help for commands", tone: "dim" });
-      if (content.length > height) {
-        content = [
-          { t: `AEVORA · v${VERSION}`, tone: "logo" },
-          { t: "type /help for commands", tone: "dim" },
+      if (contentBottom - row >= 8 && innerW >= 52) {
+        const cardCount = 3;
+        const gap = 2;
+        const cardW = Math.max(12, Math.floor((innerW - gap * (cardCount - 1)) / cardCount));
+        const cards = [
+          { tag: "[01]", title: "BUILD", desc: "Start a new run" },
+          { tag: "[02]", title: "RESEARCH", desc: "List the checks" },
+          { tag: "[03]", title: "ANALYZE", desc: "Inspect the config" },
         ];
+        for (let i = 0; i < cardCount; i++) {
+          const c = cards[i]!;
+          const l = innerL + i * (cardW + gap);
+          const r = Math.min(innerR, l + cardW - 1);
+          if (r - l < 8) continue;
+          drawBox(row, l, row + 4, r, "dim");
+          put(row + 1, l + 2, c.tag, "cyan");
+          put(row + 2, l + 2, c.title, "bold");
+          put(row + 3, l + 2, c.desc.slice(0, r - l - 4), "dim");
+        }
+        row += 6;
       }
-      const out: string[] = new Array(height).fill("");
-      const padTop = Math.max(0, Math.floor((height - content.length) / 2));
-      for (let i = 0; i < content.length && padTop + i < height; i++) {
-        const item = content[i]!;
-        if (!item.t) continue;
-        const trunc = item.t.length > boxW ? item.t.slice(0, boxW) : item.t;
-        const padL = leftPad + Math.max(0, Math.floor((boxW - trunc.length) / 2));
-        out[padTop + i] = " ".repeat(padL) + colorTone(item.tone, trunc);
+
+      if (contentBottom - row >= 4) {
+        section(row, left, right, "SYSTEM STATUS");
+        row++;
+        const cfg = sessionConfig ? basename(sessionConfig) : "none";
+        const statuses = [
+          `[OK] AEVORA runtime initialized`,
+          `[OK] Workspace synchronized  (${shortCwd()})`,
+          `[OK] Config resolved  (${cfg} · ${configTasks} tasks)`,
+          `[OK] Execution environment ready`,
+        ];
+        for (const s of statuses) {
+          if (row > contentBottom) break;
+          put(row++, innerL, s.slice(0, innerW), "green");
+        }
+        row++;
       }
-      return out;
-    }
 
-    function borderLine(left: string, right: string, innerW: number, leftPad: number): string {
-      return " ".repeat(leftPad) + theme.dim(left + "─".repeat(Math.max(0, innerW)) + right);
-    }
-
-    function composerInputLine(display: string, innerW: number, leftPad: number): string {
-      const border = theme.dim("│");
-      const marker = theme.cyan("› ");
-      if (display === "") {
-        let ph = PLACEHOLDER;
-        const maxPh = innerW - 2;
-        if (ph.length > maxPh) ph = maxPh > 0 ? ph.slice(0, maxPh) : "";
-        const pad = Math.max(0, innerW - 2 - ph.length);
-        return " ".repeat(leftPad) + border + marker + theme.dim(ph) + " ".repeat(pad) + border;
+      if (row <= contentBottom - 1) {
+        section(row, left, right, "ACTIVITY");
+        row++;
+        const max = Math.max(0, contentBottom - row);
+        const recent = log.filter((l) => l.text.trim()).slice(-max);
+        for (const line of recent) {
+          const text = `[${line.time ?? "--:--:--"}]  ${logText(line)}`;
+          put(row++, innerL, text.slice(0, innerW), line.tone);
+        }
       }
-      let body = display;
-      if (body.length > innerW - 2) body = body.slice(0, innerW - 2);
-      const pad = Math.max(0, innerW - 2 - body.length);
-      return " ".repeat(leftPad) + border + marker + body + " ".repeat(pad) + border;
-    }
 
-    function paletteLine(item: { cmd: string; desc: string }, selected: boolean, boxW: number, leftPad: number): string {
-      const marker = selected ? "❯ " : "  ";
-      const cmdW = 9;
-      const cmdText = item.cmd.padEnd(cmdW, " ");
-      const room = boxW - marker.length - cmdW - 1;
-      const descText = room > 0 ? item.desc.slice(0, room) : "";
-      const coloredCmd = selected ? theme.bold(theme.cyan(cmdText)) : theme.cyan(cmdText);
-      const coloredMarker = selected ? theme.cyan(marker) : marker;
-      return " ".repeat(leftPad) + coloredMarker + coloredCmd + " " + theme.dim(descText);
-    }
+      separator(composerTop, left, right);
+      put(composerTop + 1, innerL, "◢  AEVORA", "logo");
+      const mode = "MODE: AUTONOMOUS";
+      put(composerTop + 1, innerR - mode.length + 1, mode, "dim");
 
-    function footerLine(boxW: number, leftPad: number): string {
-      const cfg = sessionConfig
-        ? `${basename(sessionConfig)}${configTasks ? ` (${configTasks} tasks)` : ""}`
-        : "no config";
-      const text = `${shortCwd()} · ${cfg} · v${VERSION}`;
-      const trunc = text.length > boxW ? text.slice(0, boxW) : text;
-      const padL = leftPad + Math.max(0, Math.floor((boxW - trunc.length) / 2));
-      return " ".repeat(padL) + theme.dim(trunc);
+      const boxTop = composerTop + 2;
+      const inputRow = composerTop + 3;
+      const boxBottom = composerTop + 4;
+      put(boxTop, innerL, "┌", "cyan");
+      put(boxTop, innerR, "┐", "cyan");
+      hline(boxTop, innerL + 1, innerR - 1, "─", "cyan");
+      put(boxBottom, innerL, "└", "cyan");
+      put(boxBottom, innerR, "┘", "cyan");
+      hline(boxBottom, innerL + 1, innerR - 1, "─", "cyan");
+      put(inputRow, innerL, "│", "cyan");
+      put(inputRow, innerR, "│", "cyan");
+
+      const display = input.join("");
+      const maxInput = Math.max(0, innerW - 4);
+      const shown = display.length > maxInput ? display.slice(-maxInput) : display;
+      const prompt = "> ";
+      put(inputRow, innerL + 1, prompt, "cyan");
+      if (shown) {
+        put(inputRow, innerL + 3, shown, "default");
+      } else {
+        put(inputRow, innerL + 3, "Ask AEVORA anything...", "dim");
+      }
+      caretRow = inputRow;
+      caretCol = innerL + 4 + shown.length;
+
+      const quick = "/help   /run   /list   /use   /init   /clear   /exit";
+      put(bottom - 1, innerL, quick.slice(0, innerW), "dim");
     }
 
     function render(): void {
       if (cleaned) return;
-      const cols = process.stdout.columns || 80;
-      const rows = process.stdout.rows || 24;
-      const boxW = Math.max(10, Math.min(cols, 78));
-      const leftPad = Math.max(0, Math.floor((cols - boxW) / 2));
-      const innerW = Math.max(0, boxW - 2);
-      const display = input.join("");
+      const cols = Math.max(20, process.stdout.columns || 80);
+      const rows = Math.max(8, process.stdout.rows || 24);
+      initGrid(rows, cols);
 
-      const items = paletteItems();
-      const maxPal = Math.max(0, Math.min(items.length, rows - 6));
-      const palCount = maxPal;
-      if (paletteSel >= palCount) paletteSel = Math.max(0, palCount - 1);
-      const topHeight = Math.max(0, rows - 4 - palCount);
+      drawBox(0, 0, rows - 1, cols - 1, "dim");
+      put(1, 2, "◢ AEVORA", "logo");
+      const title = "AUTONOMOUS DEVELOPMENT ENVIRONMENT";
+      centered(1, 2, cols - 2, title, "dim");
+      const conn = "● CONNECTED";
+      put(1, cols - 3 - conn.length, conn, "green");
+      hline(2, 3, cols - 4, "─", "dim");
 
-      const frameLines: string[] = [];
+      const footerRow = rows - 2;
+      const bodyTop = 3;
+      const bodyBottom = rows - 3;
+      const sideW = cols >= 88 && rows >= 20 ? Math.min(24, Math.max(18, Math.floor(cols * 0.22))) : 0;
+      const mainL = sideW > 0 ? sideW + 4 : 2;
+      const mainR = cols - 3;
 
-      if (log.length === 0) {
-        frameLines.push(...homeView(topHeight, boxW, leftPad));
-      } else {
-        const disp = buildLogLines(boxW);
-        const slice = disp.slice(Math.max(0, disp.length - topHeight));
-        const top: string[] = [];
-        for (const d of slice) top.push(" ".repeat(leftPad) + colorTone(d.tone, d.text));
-        while (top.length < topHeight) top.unshift("");
-        frameLines.push(...top.slice(-topHeight || top.length));
+      if (sideW > 0) drawSidebar(bodyTop, bodyBottom, 2, sideW + 1);
+      drawMain(bodyTop, bodyBottom, mainL, mainR);
+
+      const cfg = sessionConfig ? basename(sessionConfig) : "none";
+      const footerParts = [
+        "SESSION: DEFAULT",
+        "AGENT: AUTO DEV",
+        `CONFIG: ${cfg} (${configTasks})`,
+        "ENV: LOCAL",
+        "LATENCY: --",
+      ];
+      let footer = "";
+      for (const part of footerParts) {
+        const next = footer ? footer + "     " + part : part;
+        if (next.length > cols - 6) break;
+        footer = next;
       }
-
-      for (let i = 0; i < palCount; i++) {
-        const item = items[i]!;
-        frameLines.push(paletteLine(item, i === paletteSel, boxW, leftPad));
-      }
-
-      frameLines.push(borderLine("╭", "╮", innerW, leftPad));
-      frameLines.push(composerInputLine(display, innerW, leftPad));
-      frameLines.push(borderLine("╰", "╯", innerW, leftPad));
-      frameLines.push(footerLine(boxW, leftPad));
-
-      while (frameLines.length < rows) frameLines.push("");
-      if (frameLines.length > rows) frameLines.length = rows;
-
-      const inputRow = topHeight + palCount + 1;
-      const caretCol = Math.min(cols, Math.max(1, leftPad + 4 + caret));
+      put(footerRow, 3, footer, "dim");
 
       let out = "\u001b[?25l";
-      for (let r = 0; r < frameLines.length; r++) {
-        out += `\u001b[${r + 1};1H\u001b[2K` + frameLines[r];
+      for (let r = 0; r < rows; r++) {
+        const cells = grid[r]!;
+        let line = "";
+        let tone = cells[0]!.tone;
+        let run = cells[0]!.ch;
+        for (let c = 1; c < cells.length; c++) {
+          const cell = cells[c]!;
+          if (cell.tone === tone) {
+            run += cell.ch;
+          } else {
+            line += colorTone(tone, run);
+            tone = cell.tone;
+            run = cell.ch;
+          }
+        }
+        line += colorTone(tone, run);
+        out += `\u001b[${r + 1};1H\u001b[2K` + line;
       }
-      if (inputRow >= 0 && inputRow < rows) out += `\u001b[${inputRow + 1};${caretCol}H`;
-      out += "\u001b[?25h";
+      const cc = Math.min(cols, Math.max(1, caretCol));
+      out += `\u001b[${caretRow + 1};${cc}H\u001b[?25h`;
       process.stdout.write(out);
     }
 
@@ -409,43 +612,42 @@ export async function startTui(): Promise<number> {
 
     function pushConfigError(err: unknown): void {
       const msg = err instanceof ConfigError ? `config error: ${err.message}` : `error: ${err instanceof Error ? err.message : String(err)}`;
-      log.push({ text: msg, tone: "red" });
+      say(msg, "red");
     }
 
     function pushHelp(): void {
-      log.push({ text: "Commands", tone: "bold" });
-      for (const c of COMMANDS) {
-        log.push({ text: `  ${c.cmd.padEnd(9)} ${c.desc}`, tone: "default" });
-      }
-      log.push({ text: "", tone: "dim" });
-      log.push({ text: "Flags for /run: --bail --filter <re> --concurrency <n> --timeout <ms>", tone: "dim" });
+      say("Commands", "bold");
+      for (const c of COMMANDS) say(`  ${c.cmd.padEnd(9)} ${c.desc}`, "default");
+      say("Flags: --bail --filter <re> --concurrency <n> --timeout <ms>", "dim");
     }
 
     async function doInit(target = "aevora.json"): Promise<void> {
       if (await fileExists(target)) {
-        log.push({ text: `already exists: ${target}`, tone: "yellow" });
+        say(`already exists: ${target}`, "yellow");
         return;
       }
       try {
         await writeFile(target, STARTER_CONFIG, "utf8");
         sessionConfig = target;
         configTasks = 2;
-        log.push({ text: `created ${target}`, tone: "green" });
+        configTaskNames = ["node is available", "hello from AEVORA"];
+        say(`created ${target}`, "green");
       } catch (err) {
-        log.push({ text: `error: ${err instanceof Error ? err.message : String(err)}`, tone: "red" });
+        say(`error: ${err instanceof Error ? err.message : String(err)}`, "red");
       }
     }
 
     async function doUse(target?: string): Promise<void> {
       if (!target) {
-        log.push({ text: "usage: /use <config.json>", tone: "red" });
+        say("usage: /use <config.json>", "red");
         return;
       }
       try {
         const cfg = await loadConfig(target);
         sessionConfig = target;
         configTasks = cfg.tasks.length;
-        log.push({ text: `using ${target} (${cfg.tasks.length} checks)`, tone: "green" });
+        configTaskNames = cfg.tasks.map((t) => t.name);
+        say(`using ${target} (${cfg.tasks.length} checks)`, "green");
       } catch (err) {
         pushConfigError(err);
       }
@@ -456,7 +658,7 @@ export async function startTui(): Promise<number> {
       try {
         opts = parseArgs(args);
       } catch (err) {
-        log.push({ text: `error: ${err instanceof Error ? err.message : String(err)}`, tone: "red" });
+        say(`error: ${err instanceof Error ? err.message : String(err)}`, "red");
         return;
       }
       const cfgPath = opts.configPath ?? sessionConfig ?? "aevora.json";
@@ -469,39 +671,41 @@ export async function startTui(): Promise<number> {
       }
       sessionConfig = cfgPath;
       configTasks = config.tasks.length;
+      configTaskNames = config.tasks.map((t) => t.name);
       let tasks = config.tasks;
       if (opts.filter) {
         let re: RegExp;
         try {
           re = new RegExp(opts.filter);
         } catch {
-          log.push({ text: `invalid filter regex "${opts.filter}"`, tone: "red" });
+          say(`invalid filter regex "${opts.filter}"`, "red");
           return;
         }
         tasks = tasks.filter((t) => re.test(t.name));
       }
-      log.push({ text: `checks in ${cfgPath}`, tone: "bold" });
+      say(`checks in ${cfgPath}`, "bold");
       tasks.forEach((t, i) => {
-        const skip = t.skip ? " [skipped]" : "";
-        log.push({ text: `${i + 1}. ${t.name}${skip}`, tone: "default", children: [t.command], childTone: "dim" });
+        const line = logLine({ text: `${i + 1}. ${t.name}${t.skip ? " [skipped]" : ""}`, tone: "default" });
+        line.children = [t.command];
+        line.childTone = "dim";
+        log.push(line);
       });
-      log.push({ text: "", tone: "dim" });
     }
 
     async function doRun(args: string[]): Promise<void> {
       if (busy) {
-        log.push({ text: "still running, please wait…", tone: "yellow" });
+        say("still running, please wait…", "yellow");
         return;
       }
       let opts: ReturnType<typeof parseArgs>;
       try {
         opts = parseArgs(args);
       } catch (err) {
-        log.push({ text: `error: ${err instanceof Error ? err.message : String(err)}`, tone: "red" });
+        say(`error: ${err instanceof Error ? err.message : String(err)}`, "red");
         return;
       }
       if (opts.version) {
-        log.push({ text: VERSION, tone: "default" });
+        say(VERSION, "default");
         return;
       }
       if (opts.help) {
@@ -525,21 +729,22 @@ export async function startTui(): Promise<number> {
         try {
           re = new RegExp(opts.filter);
         } catch {
-          log.push({ text: `invalid filter regex "${opts.filter}"`, tone: "red" });
+          say(`invalid filter regex "${opts.filter}"`, "red");
           return;
         }
         tasks = tasks.filter((t) => re.test(t.name));
       }
       if (tasks.length === 0) {
-        log.push({ text: "no tasks matched", tone: "red" });
+        say("no tasks matched", "red");
         return;
       }
 
       sessionConfig = cfgPath;
       configTasks = config.tasks.length;
+      configTaskNames = config.tasks.map((t) => t.name);
       busy = true;
       taskRows.clear();
-      log.push({ text: `running ${tasks.length} check${tasks.length === 1 ? "" : "s"} from ${cfgPath}`, tone: "dim" });
+      say(`running ${tasks.length} check${tasks.length === 1 ? "" : "s"} from ${cfgPath}`, "dim");
       render();
 
       const timer = setInterval(() => {
@@ -552,7 +757,7 @@ export async function startTui(): Promise<number> {
         const results = await runTasks(config, tasks, {
           bail: opts.bail,
           onStart: (task, index) => {
-            const row: LogLine = { text: task.name, tone: "default", spin: true };
+            const row = logLine({ text: task.name, tone: "default", spin: true });
             taskRows.set(index, row);
             log.push(row);
             render();
@@ -584,10 +789,9 @@ export async function startTui(): Promise<number> {
         const parts = [`${passed} passed`];
         if (failed) parts.push(`${failed} failed`);
         if (skipped) parts.push(`${skipped} skipped`);
-        log.push({ text: parts.join(" · "), tone: failed ? "red" : "green" });
-        log.push({ text: "", tone: "dim" });
+        say(parts.join(" · "), failed ? "red" : "green");
       } catch (err) {
-        log.push({ text: `error: ${err instanceof Error ? err.message : String(err)}`, tone: "red" });
+        say(`error: ${err instanceof Error ? err.message : String(err)}`, "red");
       } finally {
         clearInterval(timer);
         timers.delete(timer);
@@ -612,7 +816,7 @@ export async function startTui(): Promise<number> {
           requestQuit();
           return;
         case "version":
-          log.push({ text: VERSION, tone: "default" });
+          say(VERSION, "default");
           break;
         case "clear":
         case "cls":
@@ -632,14 +836,13 @@ export async function startTui(): Promise<number> {
           break;
         default:
           if (await fileExists(line)) await doRun([line]);
-          else log.push({ text: `unknown command: ${cmd} (try /help)`, tone: "red" });
+          else say(`unknown command: ${cmd} (try /help)`, "red");
       }
       render();
     }
 
     function submit(): void {
-      const display = input.join("");
-      const line = display.trim();
+      const line = input.join("").trim();
       input = [];
       caret = 0;
       paletteSel = 0;
@@ -650,7 +853,7 @@ export async function startTui(): Promise<number> {
       if (history[history.length - 1] !== line) history.push(line);
       histIndex = history.length;
       histDraft = "";
-      log.push({ text: "❯ " + line, tone: "dim" });
+      say("❯ " + line, "dim");
       render();
       void dispatch(line);
     }
@@ -680,8 +883,6 @@ export async function startTui(): Promise<number> {
         case "F":
           caret = input.length;
           render();
-          break;
-        case "Z":
           break;
         case "~": {
           const n = Number(body);
@@ -827,9 +1028,11 @@ export async function startTui(): Promise<number> {
         const cfg = await loadConfig("aevora.json");
         sessionConfig = "aevora.json";
         configTasks = cfg.tasks.length;
+        configTaskNames = cfg.tasks.map((t) => t.name);
       } catch {
         sessionConfig = undefined;
         configTasks = 0;
+        configTaskNames = [];
       }
       render();
     }
@@ -843,6 +1046,9 @@ export async function startTui(): Promise<number> {
     process.stdin.resume();
     process.stdin.on("data", onData);
     process.stdout.on("resize", render);
+    say("Welcome back.", "default");
+    say("AEVORA is initialized and ready.", "default");
+    say("What are we building today?", "cyan");
     render();
     void loadInitial();
   });
