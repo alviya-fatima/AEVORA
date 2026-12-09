@@ -180,10 +180,12 @@ export async function startTui(): Promise<number> {
     }
 
     const LOGO_STOPS: [number, number, number][] = [
-      [66, 133, 244],
-      [155, 114, 203],
-      [217, 101, 112],
+      [30, 58, 138],
+      [96, 165, 250],
+      [219, 234, 254],
     ];
+    const LOGO_SHADOW_NAVY: [number, number, number] = [15, 23, 42];
+    const LOGO_SHADOW_BLACK: [number, number, number] = [10, 10, 10];
 
     function logoColor(i: number, width: number, rowIdx: number, rowCount: number): string {
       const t = width <= 1 ? 0 : i / (width - 1);
@@ -198,7 +200,7 @@ export async function startTui(): Promise<number> {
       let g = a[1] + (b[1] - a[1]) * f;
       let bl = a[2] + (b[2] - a[2]) * f;
 
-      const pulse = 0.8 + 0.2 * (0.5 + 0.5 * Math.sin(frame * 0.32 + i * 0.22 + rowIdx * 0.8));
+      const pulse = 0.82 + 0.18 * (0.5 + 0.5 * Math.sin(frame * 0.32 + i * 0.22 + rowIdx * 0.8));
       r *= pulse;
       g *= pulse;
       bl *= pulse;
@@ -206,17 +208,33 @@ export async function startTui(): Promise<number> {
       const band = 8;
       const period = width + band * 2;
       const pos = (((frame * 1.15 + rowIdx * 2.6) % period) + period) % period;
+
+      const tail = (((pos - i) % period) + period) % period;
+      if (tail < 14) {
+        const k2 = 1 - tail / 14;
+        const dark = 0.8 * k2 * k2;
+        r += (LOGO_SHADOW_NAVY[0] - r) * dark;
+        g += (LOGO_SHADOW_NAVY[1] - g) * dark;
+        bl += (LOGO_SHADOW_NAVY[2] - bl) * dark;
+        if (tail < 4) {
+          const deep = (1 - tail / 4) * 0.8;
+          r += (LOGO_SHADOW_BLACK[0] - r) * deep;
+          g += (LOGO_SHADOW_BLACK[1] - g) * deep;
+          bl += (LOGO_SHADOW_BLACK[2] - bl) * deep;
+        }
+      }
+
       let boost = 0;
       const d = Math.abs(i - pos);
-      if (d < band) boost = (1 - d / band) * 0.85;
+      if (d < band) boost = (1 - d / band) * 0.9;
 
       const pos2 = (((period * 1.5 - (frame * 0.85 - rowIdx * 1.7)) % period) + period) % period;
       const d2 = Math.abs(i - pos2);
       if (d2 < 5) boost = Math.max(boost, (1 - d2 / 5) * 0.5);
 
-      r += (255 - r) * boost;
-      g += (255 - g) * boost;
-      bl += (255 - bl) * boost;
+      r += (219 - r) * boost;
+      g += (234 - g) * boost;
+      bl += (254 - bl) * boost;
       return `38;2;${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
     }
 
