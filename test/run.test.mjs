@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -84,4 +86,39 @@ test("--help prints usage", () => {
 test("unknown option exits 2", () => {
   const res = run(["--nope"]);
   assert.equal(res.status, 2);
+});
+
+test("no args (non-interactive) runs aevora.json in cwd", () => {
+  const res = spawnSync(process.execPath, [cli], {
+    cwd: fixture("default"),
+    encoding: "utf8",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+  assert.match(res.stdout, /1 passed/);
+});
+
+test("interactive mode: help and quit", () => {
+  const res = spawnSync(process.execPath, [cli, "-i"], {
+    cwd: root,
+    encoding: "utf8",
+    input: "help\nquit\n",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+  assert.match(res.stdout, /interactive harness/);
+  assert.match(res.stdout, /Commands/);
+  assert.match(res.stdout, /bye/);
+});
+
+test("interactive mode: init creates a config", () => {
+  const dir = mkdtempSync(resolve(tmpdir(), "aevora-"));
+  const res = spawnSync(process.execPath, [cli, "-i"], {
+    cwd: dir,
+    encoding: "utf8",
+    input: "init\nquit\n",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+  assert.ok(existsSync(resolve(dir, "aevora.json")));
 });

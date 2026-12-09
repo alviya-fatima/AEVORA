@@ -1,6 +1,6 @@
 {
   "name": "aevora",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "AEVORA - a tiny, zero-dependency terminal harness for running declarative command checks and reporting pass/fail.",
   "type": "module",
   "bin": {

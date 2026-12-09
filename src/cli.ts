@@ -4,7 +4,7 @@ import { Reporter, toJson } from "./report.js";
 import { createTheme, shouldUseColor } from "./util.js";
 import type { ResolvedConfig, TaskConfig } from "./types.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 interface CliOptions {
   configPath?: string;
@@ -25,13 +25,15 @@ const HELP = `aevora ${VERSION}
 AEVORA - a tiny zero-dependency terminal harness for running declarative command checks.
 
 Usage:
-  aevora [config] [options]
+  aevora                       Open the interactive prompt
+  aevora [config] [options]    Run checks directly
 
 Arguments:
   config                 Path to an AEVORA JSON file (default: aevora.json)
 
 Options:
-  -c, --config <path>    Path to a harness JSON file
+  -c, --config <path>    Path to an AEVORA JSON file
+  -i, --interactive      Open the interactive prompt
       --filter <regex>   Only run tasks whose name matches the regex
       --concurrency <n>  Number of tasks to run in parallel (default: 1)
       --timeout <ms>     Override the timeout for every task

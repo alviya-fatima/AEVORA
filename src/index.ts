@@ -1,7 +1,15 @@
 #!/usr/bin/env node
 import { main } from "./cli.js";
+import { startInteractive } from "./interactive.js";
 
-main(process.argv.slice(2))
+const argv = process.argv.slice(2);
+
+const forceInteractive = argv.includes("-i") || argv.includes("--interactive");
+const wantsInteractive = forceInteractive || (argv.length === 0 && Boolean(process.stdin.isTTY));
+
+const task = wantsInteractive ? startInteractive() : main(argv);
+
+task
   .then((code) => {
     process.exitCode = code;
   })
