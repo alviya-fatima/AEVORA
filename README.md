@@ -99,7 +99,8 @@ curl -fsSL https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.s
 ```sh
 git clone https://github.com/alviya-fatima/AEVORA.git
 cd AEVORA
-npm install       # "prepare" builds automatically
+npm install
+npm run build
 npm link          # exposes the `aevora` command
 ```
 
