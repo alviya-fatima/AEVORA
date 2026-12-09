@@ -154,9 +154,11 @@ export async function startTui() {
             [155, 114, 203],
             [217, 101, 112],
         ];
-        function logoColor(i, width) {
+        function logoColor(i, width, rowIdx, rowCount) {
             const t = width <= 1 ? 0 : i / (width - 1);
-            const seg = t * (LOGO_STOPS.length - 1);
+            const breathe = Math.sin(frame * 0.16 + rowIdx * 0.55) * 0.05;
+            const tt = Math.min(1, Math.max(0, t + breathe));
+            const seg = tt * (LOGO_STOPS.length - 1);
             const k = Math.min(LOGO_STOPS.length - 2, Math.floor(seg));
             const f = seg - k;
             const a = LOGO_STOPS[k];
@@ -164,16 +166,24 @@ export async function startTui() {
             let r = a[0] + (b[0] - a[0]) * f;
             let g = a[1] + (b[1] - a[1]) * f;
             let bl = a[2] + (b[2] - a[2]) * f;
-            const band = 7;
+            const pulse = 0.8 + 0.2 * (0.5 + 0.5 * Math.sin(frame * 0.32 + i * 0.22 + rowIdx * 0.8));
+            r *= pulse;
+            g *= pulse;
+            bl *= pulse;
+            const band = 8;
             const period = width + band * 2;
-            const pos = frame % period;
-            const dist = Math.abs(i - pos);
-            if (dist < band) {
-                const boost = (1 - dist / band) * 0.8;
-                r += (255 - r) * boost;
-                g += (255 - g) * boost;
-                bl += (255 - bl) * boost;
-            }
+            const pos = (((frame * 1.15 + rowIdx * 2.6) % period) + period) % period;
+            let boost = 0;
+            const d = Math.abs(i - pos);
+            if (d < band)
+                boost = (1 - d / band) * 0.85;
+            const pos2 = (((period * 1.5 - (frame * 0.85 - rowIdx * 1.7)) % period) + period) % period;
+            const d2 = Math.abs(i - pos2);
+            if (d2 < 5)
+                boost = Math.max(boost, (1 - d2 / 5) * 0.5);
+            r += (255 - r) * boost;
+            g += (255 - g) * boost;
+            bl += (255 - bl) * boost;
             return `38;2;${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
         }
         function initGrid(rows, cols) {
@@ -210,12 +220,12 @@ export async function startTui() {
                     cells[c] = { ch: text[i], tone: "default", color: colorFn(i) };
             }
         }
-        function centeredColor(row, left, right, text) {
+        function centeredColor(row, left, right, text, rowIdx = 0, rowCount = 1) {
             const width = right - left + 1;
             if (width <= 0)
                 return;
             const t = text.length > width ? text.slice(0, width) : text;
-            putColor(row, left + Math.floor((width - t.length) / 2), t, (i) => logoColor(i, t.length));
+            putColor(row, left + Math.floor((width - t.length) / 2), t, (i) => logoColor(i, t.length, rowIdx, rowCount));
         }
         function hline(row, c1, c2, ch = "─", tone = "dim") {
             if (row < 0 || row >= grid.length)
@@ -288,12 +298,12 @@ export async function startTui() {
             const innerW = innerR - innerL + 1;
             if (innerW < 8 || bottom - top < 8)
                 return;
-            const composerTop = bottom - 7;
+            const composerTop = bottom - 8;
             const contentBottom = composerTop - 1;
             let row = top + 1;
             if (contentBottom - row >= 12 && innerW >= LOGO_WIDTH + 2) {
-                for (const line of logoLines())
-                    centeredColor(row++, innerL, innerR, line);
+                const lines = logoLines();
+                lines.forEach((line, idx) => centeredColor(row++, innerL, innerR, line, idx, lines.length));
                 row++;
                 centered(row++, innerL, innerR, "AUTONOMOUS INTELLIGENCE SYSTEM", "dim");
                 centered(row++, innerL, innerR, "THINK DEEPER. BUILD SMARTER.", "dim");
@@ -395,9 +405,13 @@ export async function startTui() {
             put(composerTop + 1, innerL, "◢  AEVORA", "logo");
             const mode = "MODE: AUTONOMOUS";
             put(composerTop + 1, innerR - mode.length + 1, mode, "dim");
-            const boxTop = composerTop + 2;
-            const inputRow = composerTop + 3;
-            const boxBottom = composerTop + 4;
+            const last = [...log].reverse().find((l) => l.text.trim());
+            const msg = last ? last.text : "Type /help for commands, or describe what you want to build.";
+            put(composerTop + 2, innerL, "❯", "cyan");
+            put(composerTop + 2, innerL + 2, msg.slice(0, Math.max(0, innerW - 2)), "dim");
+            const boxTop = composerTop + 3;
+            const inputRow = composerTop + 4;
+            const boxBottom = composerTop + 5;
             put(boxTop, innerL, "┌", "dim");
             put(boxTop, innerR, "┐", "dim");
             hline(boxTop, innerL + 1, innerR - 1, "─", "dim");
