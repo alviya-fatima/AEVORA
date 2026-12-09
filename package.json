@@ -1,0 +1,37 @@
+{
+  "name": "term-harness",
+  "version": "0.1.0",
+  "description": "A tiny, zero-dependency terminal harness for running declarative command checks and reporting pass/fail.",
+  "type": "module",
+  "bin": {
+    "term-harness": "dist/index.js",
+    "harness": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "start": "node dist/index.js",
+    "selfcheck": "node dist/index.js examples/harness.json --no-color",
+    "test": "npm run build && node --test"
+  },
+  "keywords": [
+    "cli",
+    "harness",
+    "test",
+    "runner",
+    "terminal",
+    "checks",
+    "typescript"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "typescript": "^5.6.3"
+  }
+}

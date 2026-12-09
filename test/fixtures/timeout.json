@@ -1,0 +1,9 @@
+{
+  "timeoutMs": 200,
+  "tasks": [
+    {
+      "name": "sleeps too long",
+      "command": "node -e \"setTimeout(() => {}, 5000)\""
+    }
+  ]
+}

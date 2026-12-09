@@ -1,0 +1,37 @@
+{
+  "timeoutMs": 15000,
+  "concurrency": 2,
+  "tasks": [
+    {
+      "name": "node is available",
+      "command": "node --version",
+      "expectStdout": { "matches": "^v\\d+\\.\\d+" }
+    },
+    {
+      "name": "stdout is captured",
+      "command": "node -e \"console.log('hello from term-harness')\"",
+      "expectStdout": { "contains": "hello from term-harness" }
+    },
+    {
+      "name": "stderr is captured",
+      "command": "node -e \"console.error('a warning')\"",
+      "expectStderr": { "contains": "a warning" }
+    },
+    {
+      "name": "custom exit codes are allowed",
+      "command": "node -e \"process.exit(3)\"",
+      "expectExitCode": 3
+    },
+    {
+      "name": "environment variables are passed",
+      "command": "node -e \"console.log(process.env.GREETING)\"",
+      "env": { "GREETING": "hi there" },
+      "expectStdout": { "contains": "hi there" }
+    },
+    {
+      "name": "skipped on purpose",
+      "command": "node -e \"console.log('never runs')\"",
+      "skip": true
+    }
+  ]
+}
