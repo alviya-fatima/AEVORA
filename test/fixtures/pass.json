@@ -1,0 +1,15 @@
+{
+  "timeoutMs": 10000,
+  "tasks": [
+    {
+      "name": "prints hello",
+      "command": "node -e \"console.log('hello')\"",
+      "expectStdout": "hello"
+    },
+    {
+      "name": "exits with code 2",
+      "command": "node -e \"process.exit(2)\"",
+      "expectExitCode": [0, 2]
+    }
+  ]
+}

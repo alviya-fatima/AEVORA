@@ -1,0 +1,9 @@
+{
+  "tasks": [
+    {
+      "name": "expected to fail",
+      "command": "node -e \"process.exit(1)\"",
+      "expectExitCode": 0
+    }
+  ]
+}
