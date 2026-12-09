@@ -5,6 +5,30 @@ import { VERSION, parseArgs } from "./cli.js";
 import { loadConfig, ConfigError } from "./config.js";
 import { runTasks } from "./runner.js";
 import { createTheme, shouldUseColor, formatDuration } from "./util.js";
+const PALETTE = {
+    canvas: "10;10;10",
+    navy: "15;23;42",
+    blue: "30;58;138",
+    sky: "96;165;250",
+    ice: "219;234;254",
+};
+function toneColor(tone) {
+    switch (tone) {
+        case "line":
+            return PALETTE.blue;
+        case "dim":
+        case "cyan":
+        case "green":
+        case "yellow":
+            return PALETTE.sky;
+        case "red":
+        case "bold":
+        case "logo":
+            return PALETTE.ice;
+        default:
+            return PALETTE.ice;
+    }
+}
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const LOGO_FONT = {
     A: [" ███ ", "█   █", "█████", "█   █", "█   █"],
@@ -129,30 +153,10 @@ export async function startTui() {
         function say(text, tone = "default") {
             log.push(logLine({ text, tone }));
         }
-        function colorTone(tone, text) {
-            if (!theme.enabled)
-                return text;
-            const paint = (code) => `\u001b[${code}m${text}\u001b[0m`;
-            switch (tone) {
-                case "dim":
-                    return paint("90");
-                case "green":
-                case "cyan":
-                    return paint("97");
-                case "yellow":
-                    return paint("37");
-                case "red":
-                case "bold":
-                case "logo":
-                    return paint("1;97");
-                default:
-                    return text;
-            }
-        }
         const LOGO_STOPS = [
-            [66, 133, 244],
-            [155, 114, 203],
-            [217, 101, 112],
+            [30, 58, 138],
+            [96, 165, 250],
+            [219, 234, 254],
         ];
         function logoColor(i, width, rowIdx, rowCount) {
             const t = width <= 1 ? 0 : i / (width - 1);
@@ -181,13 +185,26 @@ export async function startTui() {
             const d2 = Math.abs(i - pos2);
             if (d2 < 5)
                 boost = Math.max(boost, (1 - d2 / 5) * 0.5);
-            r += (255 - r) * boost;
-            g += (255 - g) * boost;
-            bl += (255 - bl) * boost;
-            return `38;2;${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
+            r += (219 - r) * boost;
+            g += (234 - g) * boost;
+            bl += (254 - bl) * boost;
+            return `${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
         }
         function initGrid(rows, cols) {
-            grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ ch: " ", tone: "default" })));
+            grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ ch: " ", tone: "default", bg: PALETTE.canvas })));
+        }
+        function fillBg(top, left, bottom, right, bg) {
+            for (let r = top; r <= bottom; r++) {
+                if (r < 0 || r >= grid.length)
+                    continue;
+                const cells = grid[r];
+                if (!cells)
+                    continue;
+                for (let c = left; c <= right; c++) {
+                    if (c >= 0 && c < cells.length)
+                        cells[c] = { ...cells[c], bg };
+                }
+            }
         }
         function put(row, col, text, tone = "default") {
             if (row < 0 || row >= grid.length)
@@ -198,7 +215,7 @@ export async function startTui() {
             for (let i = 0; i < text.length; i++) {
                 const c = col + i;
                 if (c >= 0 && c < cells.length)
-                    cells[c] = { ch: text[i], tone };
+                    cells[c] = { ch: text[i], tone, bg: cells[c].bg };
             }
         }
         function centered(row, left, right, text, tone) {
@@ -217,7 +234,7 @@ export async function startTui() {
             for (let i = 0; i < text.length; i++) {
                 const c = col + i;
                 if (c >= 0 && c < cells.length)
-                    cells[c] = { ch: text[i], tone: "default", color: colorFn(i) };
+                    cells[c] = { ch: text[i], tone: "default", color: colorFn(i), bg: cells[c].bg };
             }
         }
         function centeredColor(row, left, right, text, rowIdx = 0, rowCount = 1) {
@@ -227,7 +244,7 @@ export async function startTui() {
             const t = text.length > width ? text.slice(0, width) : text;
             putColor(row, left + Math.floor((width - t.length) / 2), t, (i) => logoColor(i, t.length, rowIdx, rowCount));
         }
-        function hline(row, c1, c2, ch = "─", tone = "dim") {
+        function hline(row, c1, c2, ch = "─", tone = "line") {
             if (row < 0 || row >= grid.length)
                 return;
             const cells = grid[row];
@@ -235,19 +252,19 @@ export async function startTui() {
                 return;
             for (let c = c1; c <= c2; c++) {
                 if (c >= 0 && c < cells.length)
-                    cells[c] = { ch, tone };
+                    cells[c] = { ch, tone, bg: cells[c].bg };
             }
         }
-        function vline(col, r1, r2, ch = "│", tone = "dim") {
+        function vline(col, r1, r2, ch = "│", tone = "line") {
             for (let r = r1; r <= r2; r++) {
                 if (r < 0 || r >= grid.length)
                     continue;
                 const cells = grid[r];
                 if (cells && col >= 0 && col < cells.length)
-                    cells[col] = { ch, tone };
+                    cells[col] = { ch, tone, bg: cells[col].bg };
             }
         }
-        function drawBox(top, left, bottom, right, tone = "dim") {
+        function drawBox(top, left, bottom, right, tone = "line") {
             if (bottom <= top || right <= left)
                 return;
             put(top, left, "┌", tone);
@@ -262,16 +279,16 @@ export async function startTui() {
         function separator(row, left, right) {
             if (right <= left + 1)
                 return;
-            put(row, left, "├", "dim");
-            put(row, right, "┤", "dim");
-            hline(row, left + 1, right - 1, "─", "dim");
+            put(row, left, "├", "line");
+            put(row, right, "┤", "line");
+            hline(row, left + 1, right - 1, "─", "line");
         }
         function section(row, left, right, label) {
             if (right <= left + 1)
                 return;
-            put(row, left, "├", "dim");
-            put(row, right, "┤", "dim");
-            hline(row, left + 1, right - 1, "─", "dim");
+            put(row, left, "├", "line");
+            put(row, right, "┤", "line");
+            hline(row, left + 1, right - 1, "─", "line");
             const text = " " + label + " ";
             put(row, left + 3, text.slice(0, Math.max(0, right - left - 4)), "cyan");
         }
@@ -290,9 +307,11 @@ export async function startTui() {
         }
         function drawSidebar(top, bottom, left, right) {
             drawBox(top, left, bottom, right);
+            fillBg(top + 1, left + 1, bottom - 1, right - 1, PALETTE.navy);
         }
         function drawMain(top, bottom, left, right) {
             drawBox(top, left, bottom, right);
+            fillBg(top + 1, left + 1, bottom - 1, right - 1, PALETTE.navy);
             const innerL = left + 2;
             const innerR = right - 2;
             const innerW = innerR - innerL + 1;
@@ -362,7 +381,8 @@ export async function startTui() {
                     const r = Math.min(innerR, l + cardW - 1);
                     if (r - l < 8)
                         continue;
-                    drawBox(row, l, row + 4, r, "dim");
+                    drawBox(row, l, row + 4, r, "line");
+                    fillBg(row + 1, l + 1, row + 3, r - 1, PALETTE.canvas);
                     put(row + 1, l + 2, c.tag, "cyan");
                     put(row + 2, l + 2, c.title, "bold");
                     put(row + 3, l + 2, c.desc.slice(0, r - l - 4), "dim");
@@ -412,14 +432,15 @@ export async function startTui() {
             const boxTop = composerTop + 3;
             const inputRow = composerTop + 4;
             const boxBottom = composerTop + 5;
-            put(boxTop, innerL, "┌", "dim");
-            put(boxTop, innerR, "┐", "dim");
-            hline(boxTop, innerL + 1, innerR - 1, "─", "dim");
-            put(boxBottom, innerL, "└", "dim");
-            put(boxBottom, innerR, "┘", "dim");
-            hline(boxBottom, innerL + 1, innerR - 1, "─", "dim");
-            put(inputRow, innerL, "│", "dim");
-            put(inputRow, innerR, "│", "dim");
+            put(boxTop, innerL, "┌", "line");
+            put(boxTop, innerR, "┐", "line");
+            hline(boxTop, innerL + 1, innerR - 1, "─", "line");
+            put(boxBottom, innerL, "└", "line");
+            put(boxBottom, innerR, "┘", "line");
+            hline(boxBottom, innerL + 1, innerR - 1, "─", "line");
+            put(inputRow, innerL, "│", "line");
+            put(inputRow, innerR, "│", "line");
+            fillBg(boxTop + 1, innerL + 1, boxBottom - 1, innerR - 1, PALETTE.canvas);
             const display = input.join("");
             const maxInput = Math.max(0, innerW - 4);
             const shown = display.length > maxInput ? display.slice(-maxInput) : display;
@@ -441,13 +462,13 @@ export async function startTui() {
             const cols = Math.max(20, process.stdout.columns || 80);
             const rows = Math.max(8, process.stdout.rows || 24);
             initGrid(rows, cols);
-            drawBox(0, 0, rows - 1, cols - 1, "dim");
+            drawBox(0, 0, rows - 1, cols - 1, "line");
             put(1, 2, "◢ AEVORA", "logo");
             const title = "AUTONOMOUS DEVELOPMENT ENVIRONMENT";
             centered(1, 2, cols - 2, title, "dim");
             const conn = "● CONNECTED";
             put(1, cols - 3 - conn.length, conn, "green");
-            hline(2, 3, cols - 4, "─", "dim");
+            hline(2, 3, cols - 4, "─", "line");
             const footerRow = rows - 2;
             const bodyTop = 3;
             const bodyBottom = rows - 3;
@@ -479,21 +500,28 @@ export async function startTui() {
                 let line = "";
                 let tone = cells[0].tone;
                 let color = cells[0].color;
+                let bg = cells[0].bg;
                 let run = cells[0].ch;
                 const flush = () => {
                     if (!run)
                         return;
-                    line += color && theme.enabled ? `\u001b[${color}m${run}\u001b[0m` : colorTone(tone, run);
+                    if (!theme.enabled) {
+                        line += run;
+                        return;
+                    }
+                    const fg = color ?? toneColor(tone);
+                    line += `\u001b[48;2;${bg ?? PALETTE.canvas}m\u001b[38;2;${fg}m${run}\u001b[0m`;
                 };
                 for (let c = 1; c < cells.length; c++) {
                     const cell = cells[c];
-                    if (cell.tone === tone && cell.color === color) {
+                    if (cell.tone === tone && cell.color === color && cell.bg === bg) {
                         run += cell.ch;
                     }
                     else {
                         flush();
                         tone = cell.tone;
                         color = cell.color;
+                        bg = cell.bg;
                         run = cell.ch;
                     }
                 }
