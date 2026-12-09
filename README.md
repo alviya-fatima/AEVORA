@@ -65,44 +65,67 @@ aevora              # opens the full-screen TUI
 
 ## Interactive TUI
 
-Run `aevora` with no arguments to open a full-screen, **monochrome**
-(silver / black / white) control deck: a framed header with live status, an
-empty left panel, a hero panel with the AEVORA wordmark, a system message area,
-quick actions, system status and activity feeds, and an input composer pinned to
-the bottom.
+Run `aevora` with no arguments to open a full-screen control deck. The interface
+is **monochrome** (silver / black / white) with one deliberate exception: the
+large `AEVORA` wordmark is painted in a Gemini-style three-color gradient
+(blue → purple → pink) with a soft shimmer that sweeps across it. The layout
+includes a framed header with live status, an empty left panel on wide
+terminals, a system message area, quick actions, system status and activity
+feeds, and an input composer pinned to the bottom.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ ◢ AEVORA            AUTONOMOUS DEVELOPMENT ENVIRONMENT        ● CONNECTED   │
-│  ──────────────────────────────────────────────────────────────────────────  │
-│ ┌──────────────────┐  ┌────────────────────────────────────────────────────┐ │
-│ │                  │  │            ▄▀▀▀ ▄▀▀▀ ▄▀▀▀ ▄▀▀▀ ▄▀▀▀ ▄▀▀▀             │ │
-│ │                  │  │            █▄▄  █▄▄  █▄▄  █▄▄  █▄▄  █▄▄              │ │
-│ │                  │  │                      A E V O R A                     │ │
-│ │                  │  │          AUTONOMOUS INTELLIGENCE SYSTEM            │ │
-│ │                  │  │           THINK DEEPER. BUILD SMARTER.             │ │
-│ │                  │  ├── SYSTEM MESSAGE ───────────────────────────────────┤ │
-│ │                  │  │ Welcome back.  AEVORA is initialized and ready.    │ │
-│ │                  │  ├── QUICK ACTIONS ────────────────────────────────────┤ │
-│ │                  │  │  [01] BUILD      [02] RESEARCH      [03] ANALYZE   │ │
-│ │                  │  ├── SYSTEM STATUS ────────────────────────────────────┤ │
-│ │                  │  │ [OK] Config resolved (aevora.json · 5 tasks)       │ │
-│ │                  │  ├── ACTIVITY ─────────────────────────────────────────┤ │
-│ │                  │  │ [20:41:02]  running 5 checks from aevora.json      │ │
-│ │                  │  ├────────────────────────────────────────────────────┤ │
-│ │                  │  │ ◢  AEVORA                      MODE: AUTONOMOUS    │ │
-│ │                  │  │ ┌──────────────────────────────────────────────┐   │ │
-│ │                  │  │ │> Ask AEVORA anything...                      │   │ │
-│ │                  │  │ └──────────────────────────────────────────────┘   │ │
-│ │                  │  │ /help  /run  /list  /use  /init  /clear  /exit     │ │
-│ └──────────────────┘  └────────────────────────────────────────────────────┘ │
-│  SESSION: DEFAULT   AGENT: AUTO DEV   CONFIG: aevora.json (5)   ENV: LOCAL   │
+│ ◢ AEVORA            AUTONOMOUS DEVELOPMENT ENVIRONMENT        ● CONNECTED  │
+│  ────────────────────────────────────────────────────────────────────────  │
+│ ┌────────────────────────────────────────────────────────────────────────┐ │
+│ │                   ███  █████ █   █  ███  ████   ███                    │ │
+│ │                  █   █ █     █   █ █   █ █   █ █   █                   │ │
+│ │                  █████ ████  █   █ █   █ ████  █████                   │ │
+│ │                  █   █ █      █ █  █   █ █  █  █   █                   │ │
+│ │                  █   █ █████   █    ███  █   █ █   █                   │ │
+│ │                                                                        │ │
+│ │                     AUTONOMOUS INTELLIGENCE SYSTEM                     │ │
+│ │                      THINK DEEPER. BUILD SMARTER.                      │ │
+│ │                                                                        │ │
+│ ├── SYSTEM MESSAGE ──────────────────────────────────────────────────────┤ │
+│ │ Welcome back.                                                          │ │
+│ │ AEVORA is initialized and ready.                                       │ │
+│ │ What are we building today?                                            │ │
+│ │                                                                        │ │
+│ ├── QUICK ACTIONS ───────────────────────────────────────────────────────┤ │
+│ │ ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐ │ │
+│ │ │ [01]               │  │ [02]               │  │ [03]               │ │ │
+│ │ │ BUILD              │  │ RESEARCH           │  │ ANALYZE            │ │ │
+│ │ │ Start a new run    │  │ List the checks    │  │ Inspect the confi  │ │ │
+│ │ └────────────────────┘  └────────────────────┘  └────────────────────┘ │ │
+│ │                                                                        │ │
+│ ├── SYSTEM STATUS ───────────────────────────────────────────────────────┤ │
+│ │ [OK] AEVORA runtime initialized                                        │ │
+│ │ [OK] Workspace synchronized  (~/AEVORA-harness\test\fixtures\default)  │ │
+│ │ [OK] Config resolved  (aevora.json · 1 task)                           │ │
+│ │ [OK] Execution environment ready                                       │ │
+│ │                                                                        │ │
+│ ├── ACTIVITY ────────────────────────────────────────────────────────────┤ │
+│ │ [20:55:17] Welcome back.                                               │ │
+│ │ [20:55:17] AEVORA is initialized and ready.                            │ │
+│ │ [20:55:17] What are we building today?                                 │ │
+│ │                                                                        │ │
+│ ├────────────────────────────────────────────────────────────────────────┤ │
+│ │ ◢  AEVORA                                             MODE: AUTONOMOUS │ │
+│ │ ┌────────────────────────────────────────────────────────────────────┐ │ │
+│ │ │> Ask AEVORA anything...                                            │ │ │
+│ │ └────────────────────────────────────────────────────────────────────┘ │ │
+│ │                                                                        │ │
+│ │ /help   /run   /list   /use   /init   /clear   /exit                   │ │
+│ └────────────────────────────────────────────────────────────────────────┘ │
+│  SESSION: DEFAULT     AGENT: AUTO DEV     CONFIG: aevora.json (1)          │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The layout is responsive: the hero shrinks on short terminals, the sidebar
-collapses on narrow ones, and lower-priority panels (quick actions, status) drop
-away so the composer and latest results always stay visible.
+The layout is responsive: the wordmark switches to a compact line on short
+terminals, the sidebar collapses on narrow ones, and lower-priority panels
+(quick actions, status) drop away so the composer and latest results always stay
+visible.
 
 Type `/` to open the command palette (with live filtering and `Tab` completion).
 `↑`/`↓` browse history, `Esc` clears the line (again clears the activity log),
