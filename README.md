@@ -65,41 +65,42 @@ aevora              # opens the full-screen TUI
 
 ## Interactive TUI
 
-Run `aevora` with no arguments to open a minimal full-screen view: a framed
-header with live status, the animated `AEVORA` wordmark, and a single input box.
-The rest of the interface is **monochrome** (silver / black / white); the
-wordmark alone uses a blue palette — `#1e3a8a` → `#60a5fa` → `#dbeafe` with a
-traveling `#0f172a` / `#0a0a0a` shadow and a bright shimmer that sweeps across it.
+Run `aevora` with no arguments to open a minimal full-screen view: the animated
+`AEVORA` wordmark centered above your JARVIS prompt, a full-width input box in the
+middle of the screen, and a small green `connected` dot in the top-right corner.
+Everything is **monochrome** except two touches of color — the wordmark's blue
+palette (`#1e3a8a` → `#60a5fa` → `#dbeafe` with a traveling `#0f172a` / `#0a0a0a`
+shadow and a bright shimmer) and the green status dot.
 
 ```
+◢ AEVORA                                                           ● connected
+                                                                              
+                                                                              
+                                                                              
+                                                                              
+                                                                              
+                                                                              
+                      ███  █████ █   █  ███  ████   ███                      
+                     █   █ █     █   █ █   █ █   █ █   █                     
+                     █████ ████  █   █ █   █ ████  █████                     
+                     █   █ █      █ █  █   █ █  █  █   █                     
+                     █   █ █████   █    ███  █   █ █   █                     
+                                                                              
+            I'm your JARVIS I can do anything for you, ask me...?             
+                                                                              
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ ◢ AEVORA            AUTONOMOUS DEVELOPMENT ENVIRONMENT        ● CONNECTED  │
-│  ────────────────────────────────────────────────────────────────────────  │
-│ ┌────────────────────────────────────────────────────────────────────────┐ │
-│ │                                                                        │ │
-│ │                                                                        │ │
-│ │                   ███  █████ █   █  ███  ████   ███                    │ │
-│ │                  █   █ █     █   █ █   █ █   █ █   █                   │ │
-│ │                  █████ ████  █   █ █   █ ████  █████                   │ │
-│ │                  █   █ █      █ █  █   █ █  █  █   █                   │ │
-│ │                  █   █ █████   █    ███  █   █ █   █                   │ │
-│ │                                                                        │ │
-│ │                     AUTONOMOUS INTELLIGENCE SYSTEM                     │ │
-│ │                      THINK DEEPER. BUILD SMARTER.                      │ │
-│ │                                                                        │ │
-│ │                                                                        │ │
-│ │                                                                        │ │
-│ │                                                                        │ │
-│ │ ┌────────────────────────────────────────────────────────────────────┐ │ │
-│ │ │> Ask AEVORA anything...                                            │ │ │
-│ │ └────────────────────────────────────────────────────────────────────┘ │ │
-│ │                                                                        │ │
-│ └────────────────────────────────────────────────────────────────────────┘ │
+│ > Ask AEVORA anything...                                                   │
 └────────────────────────────────────────────────────────────────────────────┘
+                                                                              
+                                                                              
+                                                                              
+                                                                              
+                                                                              
+                                                                              
 ```
 
-The layout is responsive: on short terminals the wordmark switches to a compact
-line, and the empty sidebar collapses on narrow ones.
+There is no outer frame or side margin — the input box spans the full width. On
+short or narrow terminals the wordmark switches to a compact `◢ AEVORA` line.
 
 Type `/` to open the command palette (live filtering and `Tab` completion).
 `↑`/`↓` browse history, `Esc` clears the line, `Ctrl+C` quits.
