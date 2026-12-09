@@ -24,7 +24,7 @@ export class Reporter {
   }
 
   start(total: number): void {
-    this.write(this.theme.bold(`term-harness · running ${total} task${total === 1 ? "" : "s"}`));
+    this.write(this.theme.bold(`aevora · running ${total} task${total === 1 ? "" : "s"}`));
     this.write("");
   }
 

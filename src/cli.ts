@@ -20,15 +20,15 @@ interface CliOptions {
   version: boolean;
 }
 
-const HELP = `term-harness ${VERSION}
+const HELP = `aevora ${VERSION}
 
-A tiny zero-dependency terminal harness for running declarative command checks.
+AEVORA - a tiny zero-dependency terminal harness for running declarative command checks.
 
 Usage:
-  term-harness [config] [options]
+  aevora [config] [options]
 
 Arguments:
-  config                 Path to a harness JSON file (default: harness.json)
+  config                 Path to an AEVORA JSON file (default: aevora.json)
 
 Options:
   -c, --config <path>    Path to a harness JSON file
@@ -176,7 +176,7 @@ export async function main(argv: string[]): Promise<number> {
 
   let config: ResolvedConfig;
   try {
-    config = applyOverrides(await loadConfig(opts.configPath ?? "harness.json"), opts);
+    config = applyOverrides(await loadConfig(opts.configPath ?? "aevora.json"), opts);
   } catch (err) {
     if (err instanceof ConfigError) {
       process.stderr.write(`${theme.red("config error:")} ${err.message}\n`);
