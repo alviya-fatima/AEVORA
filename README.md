@@ -68,32 +68,51 @@ or flags to `aevora` runs checks directly, e.g. `aevora aevora.json --bail`.
 
 ## Install
 
-### One-line (remote)
+Pick the line for your terminal. You need **Node.js 18+** (`node -v`).
+
+### Windows (PowerShell) — recommended
+
+```powershell
+npm install -g github:alviya-fatima/AEVORA
+```
+
+Or the one-line script:
+
+```powershell
+irm https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.ps1 | iex
+```
+
+### macOS / Linux (bash, zsh)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.sh | bash
 ```
 
-This downloads the repo, installs dev dependencies, builds it, and links the
-`aevora` command onto your PATH.
+### Windows (Git Bash)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.sh | bash
+```
 
 ### From a clone
 
 ```sh
 git clone https://github.com/alviya-fatima/AEVORA.git
 cd AEVORA
-./install.sh
+npm install       # "prepare" builds automatically
+npm link          # exposes the `aevora` command
 ```
 
-### Manual
+After installing, `aevora` is on your PATH — open a new terminal and run it:
 
 ```sh
-git clone https://github.com/alviya-fatima/AEVORA.git
-cd AEVORA
-npm install
-npm run build
-npm link        # exposes the `aevora` command
+aevora --version    # 0.2.0
+aevora              # opens the interactive prompt
 ```
+
+> If `aevora` is "not recognized" / "command not found", add npm's global
+> folder to your PATH: run `npm prefix -g` and add `<that path>` (Windows) or
+> `<that path>/bin` (macOS/Linux) to PATH.
 
 ## Usage
 
