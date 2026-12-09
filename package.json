@@ -17,8 +17,7 @@
     "dev": "tsc -p tsconfig.json --watch",
     "start": "node dist/index.js",
     "selfcheck": "node dist/index.js examples/aevora.json --no-color",
-    "test": "npm run build && node --test",
-    "prepare": "npm run build"
+    "test": "npm run build && node --test"
   },
   "keywords": [
     "cli",
