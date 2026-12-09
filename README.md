@@ -68,15 +68,9 @@ or flags to `aevora` runs checks directly, e.g. `aevora aevora.json --bail`.
 
 ## Install
 
-Pick the line for your terminal. You need **Node.js 18+** (`node -v`).
+You need **Node.js 18+** first — check with `node -v` (get it at https://nodejs.org).
 
-### Windows (PowerShell) — recommended
-
-```powershell
-npm install -g github:alviya-fatima/AEVORA
-```
-
-Or the one-line script:
+### Windows (PowerShell)
 
 ```powershell
 irm https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.ps1 | iex
@@ -94,17 +88,18 @@ curl -fsSL https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.s
 curl -fsSL https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.sh | bash
 ```
 
-### From a clone
+The installer downloads AEVORA into a small folder (`%LOCALAPPDATA%\AEVORA` on
+Windows, `~/.aevora` on macOS/Linux) and puts the `aevora` command on your PATH.
+
+### From a clone (any OS)
 
 ```sh
 git clone https://github.com/alviya-fatima/AEVORA.git
 cd AEVORA
-npm install
-npm run build
-npm link          # exposes the `aevora` command
+npm install -g .      # installs the `aevora` command (prebuilt)
 ```
 
-After installing, `aevora` is on your PATH — open a new terminal and run it:
+After installing, open a **new** terminal and run it:
 
 ```sh
 aevora --version    # 0.2.0
