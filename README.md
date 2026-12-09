@@ -65,13 +65,13 @@ aevora              # opens the full-screen TUI
 
 ## Interactive TUI
 
-Run `aevora` with no arguments to open a full-screen control deck in a deep-blue
-palette: a near-black canvas (`#0a0a0a`), navy panels (`#0f172a`), indigo borders
-(`#1e3a8a`), sky accents (`#60a5fa`) and icy text (`#dbeafe`). The large `AEVORA`
-wordmark flows through indigo → sky → ice (`#1e3a8a` → `#60a5fa` → `#dbeafe`)
-with a diagonal shimmer. The layout includes a framed header with live status,
-an empty left panel on wide terminals, a system message area, quick actions,
-system status and activity feeds, and an input composer pinned to the bottom.
+Run `aevora` with no arguments to open a full-screen control deck. The interface
+is **monochrome** (silver / black / white) with one deliberate exception: the
+large `AEVORA` wordmark is painted in a Gemini-style three-color gradient
+(blue → purple → pink) with a soft shimmer that sweeps across it. The layout
+includes a framed header with live status, an empty left panel on wide
+terminals, a system message area, quick actions, system status and activity
+feeds, and an input composer pinned to the bottom.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐

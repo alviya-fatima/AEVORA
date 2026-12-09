@@ -7,7 +7,7 @@ import { runTasks } from "./runner.js";
 import { createTheme, shouldUseColor, formatDuration } from "./util.js";
 import type { ResolvedConfig } from "./types.js";
 
-type Tone = "default" | "dim" | "line" | "green" | "red" | "yellow" | "cyan" | "bold" | "logo";
+type Tone = "default" | "dim" | "green" | "red" | "yellow" | "cyan" | "bold" | "logo";
 
 interface LogLine {
   text: string;
@@ -24,33 +24,6 @@ interface Cell {
   ch: string;
   tone: Tone;
   color?: string;
-  bg?: string;
-}
-
-const PALETTE = {
-  canvas: "10;10;10",
-  navy: "15;23;42",
-  blue: "30;58;138",
-  sky: "96;165;250",
-  ice: "219;234;254",
-} as const;
-
-function toneColor(tone: Tone): string {
-  switch (tone) {
-    case "line":
-      return PALETTE.blue;
-    case "dim":
-    case "cyan":
-    case "green":
-    case "yellow":
-      return PALETTE.sky;
-    case "red":
-    case "bold":
-    case "logo":
-      return PALETTE.ice;
-    default:
-      return PALETTE.ice;
-  }
 }
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -186,10 +159,30 @@ export async function startTui(): Promise<number> {
       log.push(logLine({ text, tone }));
     }
 
+    function colorTone(tone: Tone, text: string): string {
+      if (!theme.enabled) return text;
+      const paint = (code: string) => `\u001b[${code}m${text}\u001b[0m`;
+      switch (tone) {
+        case "dim":
+          return paint("90");
+        case "green":
+        case "cyan":
+          return paint("97");
+        case "yellow":
+          return paint("37");
+        case "red":
+        case "bold":
+        case "logo":
+          return paint("1;97");
+        default:
+          return text;
+      }
+    }
+
     const LOGO_STOPS: [number, number, number][] = [
-      [30, 58, 138],
-      [96, 165, 250],
-      [219, 234, 254],
+      [66, 133, 244],
+      [155, 114, 203],
+      [217, 101, 112],
     ];
 
     function logoColor(i: number, width: number, rowIdx: number, rowCount: number): string {
@@ -221,27 +214,16 @@ export async function startTui(): Promise<number> {
       const d2 = Math.abs(i - pos2);
       if (d2 < 5) boost = Math.max(boost, (1 - d2 / 5) * 0.5);
 
-      r += (219 - r) * boost;
-      g += (234 - g) * boost;
-      bl += (254 - bl) * boost;
-      return `${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
+      r += (255 - r) * boost;
+      g += (255 - g) * boost;
+      bl += (255 - bl) * boost;
+      return `38;2;${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
     }
 
     function initGrid(rows: number, cols: number): void {
       grid = Array.from({ length: rows }, () =>
-        Array.from({ length: cols }, () => ({ ch: " ", tone: "default" as Tone, bg: PALETTE.canvas })),
+        Array.from({ length: cols }, () => ({ ch: " ", tone: "default" as Tone })),
       );
-    }
-
-    function fillBg(top: number, left: number, bottom: number, right: number, bg: string): void {
-      for (let r = top; r <= bottom; r++) {
-        if (r < 0 || r >= grid.length) continue;
-        const cells = grid[r];
-        if (!cells) continue;
-        for (let c = left; c <= right; c++) {
-          if (c >= 0 && c < cells.length) cells[c] = { ...cells[c]!, bg };
-        }
-      }
     }
 
     function put(row: number, col: number, text: string, tone: Tone = "default"): void {
@@ -250,7 +232,7 @@ export async function startTui(): Promise<number> {
       if (!cells) return;
       for (let i = 0; i < text.length; i++) {
         const c = col + i;
-        if (c >= 0 && c < cells.length) cells[c] = { ch: text[i]!, tone, bg: cells[c]!.bg };
+        if (c >= 0 && c < cells.length) cells[c] = { ch: text[i]!, tone };
       }
     }
 
@@ -267,7 +249,7 @@ export async function startTui(): Promise<number> {
       if (!cells) return;
       for (let i = 0; i < text.length; i++) {
         const c = col + i;
-        if (c >= 0 && c < cells.length) cells[c] = { ch: text[i]!, tone: "default", color: colorFn(i), bg: cells[c]!.bg };
+        if (c >= 0 && c < cells.length) cells[c] = { ch: text[i]!, tone: "default", color: colorFn(i) };
       }
     }
 
@@ -278,24 +260,24 @@ export async function startTui(): Promise<number> {
       putColor(row, left + Math.floor((width - t.length) / 2), t, (i) => logoColor(i, t.length, rowIdx, rowCount));
     }
 
-    function hline(row: number, c1: number, c2: number, ch = "─", tone: Tone = "line"): void {
+    function hline(row: number, c1: number, c2: number, ch = "─", tone: Tone = "dim"): void {
       if (row < 0 || row >= grid.length) return;
       const cells = grid[row];
       if (!cells) return;
       for (let c = c1; c <= c2; c++) {
-        if (c >= 0 && c < cells.length) cells[c] = { ch, tone, bg: cells[c]!.bg };
+        if (c >= 0 && c < cells.length) cells[c] = { ch, tone };
       }
     }
 
-    function vline(col: number, r1: number, r2: number, ch = "│", tone: Tone = "line"): void {
+    function vline(col: number, r1: number, r2: number, ch = "│", tone: Tone = "dim"): void {
       for (let r = r1; r <= r2; r++) {
         if (r < 0 || r >= grid.length) continue;
         const cells = grid[r];
-        if (cells && col >= 0 && col < cells.length) cells[col] = { ch, tone, bg: cells[col]!.bg };
+        if (cells && col >= 0 && col < cells.length) cells[col] = { ch, tone };
       }
     }
 
-    function drawBox(top: number, left: number, bottom: number, right: number, tone: Tone = "line"): void {
+    function drawBox(top: number, left: number, bottom: number, right: number, tone: Tone = "dim"): void {
       if (bottom <= top || right <= left) return;
       put(top, left, "┌", tone);
       put(top, right, "┐", tone);
@@ -309,16 +291,16 @@ export async function startTui(): Promise<number> {
 
     function separator(row: number, left: number, right: number): void {
       if (right <= left + 1) return;
-      put(row, left, "├", "line");
-      put(row, right, "┤", "line");
-      hline(row, left + 1, right - 1, "─", "line");
+      put(row, left, "├", "dim");
+      put(row, right, "┤", "dim");
+      hline(row, left + 1, right - 1, "─", "dim");
     }
 
     function section(row: number, left: number, right: number, label: string): void {
       if (right <= left + 1) return;
-      put(row, left, "├", "line");
-      put(row, right, "┤", "line");
-      hline(row, left + 1, right - 1, "─", "line");
+      put(row, left, "├", "dim");
+      put(row, right, "┤", "dim");
+      hline(row, left + 1, right - 1, "─", "dim");
       const text = " " + label + " ";
       put(row, left + 3, text.slice(0, Math.max(0, right - left - 4)), "cyan");
     }
@@ -338,12 +320,10 @@ export async function startTui(): Promise<number> {
 
     function drawSidebar(top: number, bottom: number, left: number, right: number): void {
       drawBox(top, left, bottom, right);
-      fillBg(top + 1, left + 1, bottom - 1, right - 1, PALETTE.navy);
     }
 
     function drawMain(top: number, bottom: number, left: number, right: number): void {
       drawBox(top, left, bottom, right);
-      fillBg(top + 1, left + 1, bottom - 1, right - 1, PALETTE.navy);
       const innerL = left + 2;
       const innerR = right - 2;
       const innerW = innerR - innerL + 1;
@@ -413,8 +393,7 @@ export async function startTui(): Promise<number> {
           const l = innerL + i * (cardW + gap);
           const r = Math.min(innerR, l + cardW - 1);
           if (r - l < 8) continue;
-          drawBox(row, l, row + 4, r, "line");
-          fillBg(row + 1, l + 1, row + 3, r - 1, PALETTE.canvas);
+          drawBox(row, l, row + 4, r, "dim");
           put(row + 1, l + 2, c.tag, "cyan");
           put(row + 2, l + 2, c.title, "bold");
           put(row + 3, l + 2, c.desc.slice(0, r - l - 4), "dim");
@@ -467,15 +446,14 @@ export async function startTui(): Promise<number> {
       const boxTop = composerTop + 3;
       const inputRow = composerTop + 4;
       const boxBottom = composerTop + 5;
-      put(boxTop, innerL, "┌", "line");
-      put(boxTop, innerR, "┐", "line");
-      hline(boxTop, innerL + 1, innerR - 1, "─", "line");
-      put(boxBottom, innerL, "└", "line");
-      put(boxBottom, innerR, "┘", "line");
-      hline(boxBottom, innerL + 1, innerR - 1, "─", "line");
-      put(inputRow, innerL, "│", "line");
-      put(inputRow, innerR, "│", "line");
-      fillBg(boxTop + 1, innerL + 1, boxBottom - 1, innerR - 1, PALETTE.canvas);
+      put(boxTop, innerL, "┌", "dim");
+      put(boxTop, innerR, "┐", "dim");
+      hline(boxTop, innerL + 1, innerR - 1, "─", "dim");
+      put(boxBottom, innerL, "└", "dim");
+      put(boxBottom, innerR, "┘", "dim");
+      hline(boxBottom, innerL + 1, innerR - 1, "─", "dim");
+      put(inputRow, innerL, "│", "dim");
+      put(inputRow, innerR, "│", "dim");
 
       const display = input.join("");
       const maxInput = Math.max(0, innerW - 4);
@@ -499,13 +477,13 @@ export async function startTui(): Promise<number> {
       const rows = Math.max(8, process.stdout.rows || 24);
       initGrid(rows, cols);
 
-      drawBox(0, 0, rows - 1, cols - 1, "line");
+      drawBox(0, 0, rows - 1, cols - 1, "dim");
       put(1, 2, "◢ AEVORA", "logo");
       const title = "AUTONOMOUS DEVELOPMENT ENVIRONMENT";
       centered(1, 2, cols - 2, title, "dim");
       const conn = "● CONNECTED";
       put(1, cols - 3 - conn.length, conn, "green");
-      hline(2, 3, cols - 4, "─", "line");
+      hline(2, 3, cols - 4, "─", "dim");
 
       const footerRow = rows - 2;
       const bodyTop = 3;
@@ -539,26 +517,19 @@ export async function startTui(): Promise<number> {
         let line = "";
         let tone = cells[0]!.tone;
         let color = cells[0]!.color;
-        let bg = cells[0]!.bg;
         let run = cells[0]!.ch;
         const flush = () => {
           if (!run) return;
-          if (!theme.enabled) {
-            line += run;
-            return;
-          }
-          const fg = color ?? toneColor(tone);
-          line += `\u001b[48;2;${bg ?? PALETTE.canvas}m\u001b[38;2;${fg}m${run}\u001b[0m`;
+          line += color && theme.enabled ? `\u001b[${color}m${run}\u001b[0m` : colorTone(tone, run);
         };
         for (let c = 1; c < cells.length; c++) {
           const cell = cells[c]!;
-          if (cell.tone === tone && cell.color === color && cell.bg === bg) {
+          if (cell.tone === tone && cell.color === color) {
             run += cell.ch;
           } else {
             flush();
             tone = cell.tone;
             color = cell.color;
-            bg = cell.bg;
             run = cell.ch;
           }
         }
