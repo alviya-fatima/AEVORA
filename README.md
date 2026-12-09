@@ -46,8 +46,8 @@ The installer puts `aevora` on your PATH (into `%LOCALAPPDATA%\AEVORA` on
 Windows, `~/.aevora` on macOS/Linux). Open a **new** terminal and run:
 
 ```sh
-aevora --version    # 0.2.0
-aevora              # opens the interactive prompt
+aevora --version    # 0.3.0
+aevora              # opens the full-screen TUI
 ```
 
 > If `aevora` is "not recognized" / "command not found", add npm's global folder
@@ -63,50 +63,63 @@ aevora              # opens the interactive prompt
 - Filters, `--bail`, `--list`, exit codes you can rely on.
 - Written in strict TypeScript, compiles to plain Node.js ESM, **no runtime dependencies**.
 
-## Interactive prompt
+## Interactive TUI
 
-Run `aevora` with no arguments to open an interactive prompt (like the OpenAI
-CLI). It drops you into an `aevora>` shell:
+Run `aevora` with no arguments to open a full-screen terminal UI: a big AEVORA
+wordmark, a scrollable transcript, live braille spinners while checks run, a
+rounded composer pinned to the bottom, and a centered status footer.
 
 ```
 $ aevora
 
-AEVORA 0.2.0 — interactive harness
-Type help for commands, quit to exit.
+                    ███  █████ █   █  ███  ████   ███
+                    █   █ █     █   █ █   █ █   █ █   █
+                    █████ ████  █   █ █   █ ████  █████
+                    █   █ █      █ █  █   █ █  █  █   █
+                    █   █ █████   █    ███  █   █ █   █
 
-aevora> init
-created aevora.json (session config set)
-aevora> run
-...check results...
-aevora> quit
-bye
+                     terminal harness · v0.3.0
+
+            type /run to run checks  ·  /help for commands
+
+╭──────────────────────────────────────────────────────────────╮
+│ › run                                                         │
+╰──────────────────────────────────────────────────────────────╯
+        ~/my-project · aevora.json (5 tasks) · v0.3.0
 ```
+
+Type `/` to open the command palette (with live filtering and `Tab` completion).
+`↑`/`↓` browse history, `Esc` clears the line (again clears the transcript),
+`Ctrl+C` quits.
 
 | Command | Description |
 | --- | --- |
-| `run [config] [flags]` | Run checks (default: `aevora.json`) |
-| `list [config]` | List checks without running |
-| `use <config>` | Use a config for the rest of the session |
-| `init [file]` | Create a starter `aevora.json` |
-| `version` | Show version |
-| `clear` | Clear the screen |
-| `help` | Show commands |
-| `quit` / `exit` | Exit |
+| `/run [config] [flags]` | Run checks (default: session config, else `aevora.json`) |
+| `/list [config]` | List checks without running |
+| `/use <config>` | Use a config for the rest of the session |
+| `/init [file]` | Create a starter `aevora.json` |
+| `/version` | Show version |
+| `/clear` | Clear the transcript |
+| `/help` | Show commands |
+| `/quit` / `/exit` | Exit |
 
-You can force the prompt with `aevora -i` (or `--interactive`). Passing a config
-or flags to `aevora` runs checks directly, e.g. `aevora aevora.json --bail`.
+`aevora -i` (or `--interactive`) forces the TUI. When stdin is piped (not a
+terminal) `aevora -i` falls back to a minimal line prompt, and `aevora --mini`
+forces that line prompt on purpose. Passing a config or flags to `aevora` runs
+checks directly, e.g. `aevora aevora.json --bail`.
 
 ## Usage
 
 ```
-aevora                       # open the interactive prompt
+aevora                       # open the full-screen TUI
 aevora [config] [options]    # run checks directly
 ```
 
 | Option | Description |
 | --- | --- |
 | `-c, --config <path>` | Path to an AEVORA JSON file (default: `aevora.json`) |
-| `-i, --interactive` | Open the interactive prompt |
+| `-i, --interactive` | Open the full-screen TUI (line prompt when piped) |
+| `--mini` | Force the minimal line prompt instead of the TUI |
 | `--filter <regex>` | Only run tasks whose name matches the regex |
 | `--concurrency <n>` | Number of tasks to run in parallel (default: 1) |
 | `--timeout <ms>` | Override the timeout for every task |

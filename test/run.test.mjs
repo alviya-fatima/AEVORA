@@ -122,3 +122,15 @@ test("interactive mode: init creates a config", () => {
   assert.equal(res.status, 0, res.stdout + res.stderr);
   assert.ok(existsSync(resolve(dir, "aevora.json")));
 });
+
+test("--mini forces the minimal line prompt", () => {
+  const res = spawnSync(process.execPath, [cli, "--mini"], {
+    cwd: root,
+    encoding: "utf8",
+    input: "version\nquit\n",
+    env: { ...process.env, NO_COLOR: "1" },
+  });
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+  assert.match(res.stdout, /interactive harness/);
+  assert.match(res.stdout, /\d+\.\d+\.\d+/);
+});
