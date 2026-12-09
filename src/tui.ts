@@ -303,11 +303,35 @@ export async function startTui(): Promise<number> {
       return COMMANDS.filter((c) => c.cmd.startsWith(q));
     }
 
+    function frameColor(coord: number, total: number): string {
+      const n = ((coord % total) + total) % total;
+      const t = total <= 1 ? 0 : n / total;
+      const seg = t * (LOGO_STOPS.length - 1);
+      const k = Math.min(LOGO_STOPS.length - 2, Math.floor(seg));
+      const f = seg - k;
+      const a = LOGO_STOPS[k]!;
+      const b = LOGO_STOPS[k + 1]!;
+      let r = a[0] + (b[0] - a[0]) * f;
+      let g = a[1] + (b[1] - a[1]) * f;
+      let bl = a[2] + (b[2] - a[2]) * f;
+      const pulse = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(frame * 0.3 + n * 0.35));
+      r *= pulse;
+      g *= pulse;
+      bl *= pulse;
+      const period = total + 18;
+      const pos = (((frame * 1.3) % period) + period) % period;
+      const d = Math.abs(n - pos);
+      const boost = d < 6 ? (1 - d / 6) * 0.9 : 0;
+      r += (219 - r) * boost;
+      g += (234 - g) * boost;
+      bl += (254 - bl) * boost;
+      return `38;2;${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
+    }
+
     function drawScreen(rows: number, cols: number): void {
-      put(0, 0, "◢ AEVORA", "logo");
       const conn = "connected";
-      const connCol = Math.max(2, cols - conn.length);
-      put(0, connCol - 2, "●", "green");
+      const connCol = Math.max(2, cols - conn.length - 1);
+      put(0, connCol - 2, "•", "green");
       put(0, connCol, conn, "dim");
 
       const subtitle = "I'm your JARVIS I can do anything for you, ask me...?";
@@ -329,43 +353,51 @@ export async function startTui(): Promise<number> {
       const boxTop = row;
       const inputRow = boxTop + 1;
       const boxBottom = boxTop + 2;
-      const right = cols - 1;
+      const boxW = Math.min(cols - 2, Math.max(30, Math.floor(cols * 0.5)));
+      const left = Math.floor((cols - boxW) / 2);
+      const right = left + boxW - 1;
 
       const items = paletteItems();
       if (items.length > 0) {
-        const max = Math.min(items.length, 6, Math.max(0, boxTop - 2));
+        const max = Math.min(items.length, 4, Math.max(0, boxTop - 2));
         for (let i = 0; i < max; i++) {
           const item = items[i]!;
           const sel = i === paletteSel;
           const marker = sel ? "❯ " : "  ";
           const cmd = item.cmd.padEnd(9, " ");
           const prow = boxTop - max + i;
-          put(prow, 2, marker, sel ? "cyan" : "dim");
-          put(prow, 4, cmd, sel ? "logo" : "default");
-          put(prow, 14, item.desc.slice(0, Math.max(0, cols - 16)), "dim");
+          put(prow, left + 2, marker, sel ? "cyan" : "dim");
+          put(prow, left + 4, cmd, sel ? "logo" : "default");
+          put(prow, left + 14, item.desc.slice(0, Math.max(0, boxW - 16)), "dim");
         }
       }
 
-      put(boxTop, 0, "┌", "dim");
-      put(boxTop, right, "┐", "dim");
-      hline(boxTop, 1, right - 1, "─", "dim");
-      put(boxBottom, 0, "└", "dim");
-      put(boxBottom, right, "┘", "dim");
-      hline(boxBottom, 1, right - 1, "─", "dim");
-      put(inputRow, 0, "│", "dim");
-      put(inputRow, right, "│", "dim");
+      const total = 2 * (boxW + 3) - 4;
+      const borderSet = (r: number, c: number, ch: string, coord: number): void => {
+        const cells = grid[r];
+        if (!cells || c < 0 || c >= cells.length) return;
+        cells[c] = { ch, tone: "default", color: frameColor(coord, total) };
+      };
+      for (let x = 0; x < boxW; x++) {
+        borderSet(boxTop, left + x, x === 0 ? "┌" : x === boxW - 1 ? "┐" : "─", x);
+      }
+      borderSet(inputRow, right, "│", boxW);
+      for (let x = boxW - 1; x >= 0; x--) {
+        borderSet(boxBottom, left + x, x === boxW - 1 ? "┘" : x === 0 ? "└" : "─", boxW + 1 + (boxW - 1 - x));
+      }
+      borderSet(inputRow, left, "│", total - 1);
 
       const display = input.join("");
-      const maxInput = Math.max(0, cols - 6);
+      const maxInput = Math.max(0, boxW - 6);
       const shown = display.length > maxInput ? display.slice(-maxInput) : display;
-      put(inputRow, 2, "> ", "cyan");
+      put(inputRow, left + 2, "> ", "cyan");
       if (shown) {
-        put(inputRow, 4, shown, "default");
+        put(inputRow, left + 4, shown, "default");
       } else {
-        put(inputRow, 4, "Ask AEVORA anything...", "dim");
+        put(inputRow, left + 4, "Ask AEVORA anything...", "dim");
       }
       caretRow = inputRow;
-      caretCol = 5 + shown.length;
+      caretCol = left + 5 + shown.length;
     }
 
     function render(): void {
