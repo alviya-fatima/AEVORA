@@ -1,4 +1,6 @@
-import { writeFile, access } from "node:fs/promises";
+import { writeFile, access, readFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { homedir } from "node:os";
 import { VERSION, parseArgs } from "./cli.js";
 import { loadConfig, ConfigError } from "./config.js";
 import { runTasks } from "./runner.js";
@@ -102,6 +104,7 @@ export async function startTui() {
         let cleaned = false;
         let sessionConfig;
         let configTasks = 0;
+        let sessions = [];
         const taskRows = new Map();
         const timers = new Set();
         const decoder = new TextDecoder();
@@ -297,31 +300,56 @@ export async function startTui() {
             bl += (254 - bl) * boost;
             return `38;2;${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
         }
+        function formatDate(iso) {
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime()))
+                return iso.slice(0, 16);
+            const p = (n) => String(n).padStart(2, "0");
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+        }
+        function drawSidebar(top, bottom, left, right) {
+            drawBox(top, left, bottom, right, "dim");
+            put(top + 1, left + 2, "Previous Sessions", "bold");
+            hline(top + 2, left + 1, right - 1, "─", "dim");
+            const max = Math.max(0, bottom - (top + 3));
+            sessions.slice(0, max).forEach((s, i) => {
+                const row = top + 3 + i;
+                put(row, left + 2, "•", i === 0 ? "green" : "dim");
+                put(row, left + 4, formatDate(s.at), i === 0 ? "default" : "dim");
+            });
+        }
         function drawScreen(rows, cols) {
             const conn = "connected";
             const connCol = Math.max(2, cols - conn.length - 1);
             put(0, connCol - 2, "•", "green");
             put(0, connCol, conn, "dim");
+            const showSide = cols >= 80 && rows >= 18;
+            const sideW = showSide ? 22 : 0;
+            const contentL = showSide ? sideW + 1 : 0;
+            const contentR = cols - 2;
+            const contentW = contentR - contentL + 1;
+            if (showSide)
+                drawSidebar(1, Math.max(1, rows - 2), 0, sideW - 1);
             const subtitle = "I'm your JARVIS I can do anything for you, ask me...?";
             const lines = logoLines();
-            const showLogo = cols >= LOGO_WIDTH + 2 && rows >= 15;
+            const showLogo = contentW >= LOGO_WIDTH + 2 && rows >= 15;
             const blockHeight = showLogo ? lines.length + 4 : 4;
             let row = Math.max(1, Math.floor((rows - blockHeight) / 2));
             if (showLogo) {
-                lines.forEach((line, idx) => centeredColor(row++, 0, cols - 1, line, idx, lines.length));
+                lines.forEach((line, idx) => centeredColor(row++, contentL, contentR, line, idx, lines.length));
                 row++;
             }
             else {
-                centered(row++, 0, cols - 1, "◢ AEVORA", "logo");
+                centered(row++, contentL, contentR, "◢ AEVORA", "logo");
                 row++;
             }
-            centered(row++, 0, cols - 1, subtitle, "dim");
+            centered(row++, contentL, contentR, subtitle, "dim");
             row++;
             const boxTop = row;
             const inputRow = boxTop + 1;
             const boxBottom = boxTop + 2;
-            const boxW = Math.min(cols - 2, Math.max(30, Math.floor(cols * 0.5)));
-            const left = Math.floor((cols - boxW) / 2);
+            const boxW = Math.min(contentW, Math.max(30, Math.floor(contentW * 0.6)));
+            const left = contentL + Math.floor((contentW - boxW) / 2);
             const right = left + boxW - 1;
             const items = paletteItems();
             if (items.length > 0) {
@@ -939,7 +967,35 @@ export async function startTui() {
             buf += decoder.decode(chunk, { stream: true });
             processBuffer();
         }
+        function sessionFile() {
+            return join(homedir(), ".aevora", "sessions.json");
+        }
+        async function loadSessions() {
+            try {
+                const raw = await readFile(sessionFile(), "utf8");
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    sessions = parsed.filter((s) => Boolean(s) && typeof s.at === "string");
+                }
+            }
+            catch {
+                sessions = [];
+            }
+        }
+        async function recordSession() {
+            const record = { at: new Date().toISOString(), cwd: process.cwd() };
+            sessions = [record, ...sessions].slice(0, 50);
+            try {
+                await mkdir(join(homedir(), ".aevora"), { recursive: true });
+                await writeFile(sessionFile(), JSON.stringify(sessions, null, 2));
+            }
+            catch {
+                /* best effort */
+            }
+        }
         async function loadInitial() {
+            await loadSessions();
+            await recordSession();
             try {
                 const cfg = await loadConfig("aevora.json");
                 sessionConfig = "aevora.json";

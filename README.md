@@ -66,41 +66,49 @@ aevora              # opens the full-screen TUI
 ## Interactive TUI
 
 Run `aevora` with no arguments to open a minimal full-screen view: the animated
-`AEVORA` wordmark centered above your JARVIS prompt, a smaller centered input box
-ringed by an animated blue border, and a small green `connected` dot in the
-top-right corner. The wordmark and the input border share the same blue palette
-(`#1e3a8a` → `#60a5fa` → `#dbeafe`, with a traveling `#0f172a` / `#0a0a0a` shadow
-and a bright shimmer); the green dot is the only other color.
+`AEVORA` wordmark centered above your JARVIS prompt, a smaller input box ringed by
+an animated blue border, a small green `connected` dot in the top-right corner,
+and a `Previous Sessions` sidebar on the left. The wordmark and the input border
+share the same blue palette (`#1e3a8a` → `#60a5fa` → `#dbeafe`, with a traveling
+`#0f172a` / `#0a0a0a` shadow and a bright shimmer); the green dot is the only
+other color.
 
 ```
-                                                                  • connected 
-                                                                              
-                                                                              
-                                                                              
-                                                                              
-                                                                              
-                                                                              
-                      ███  █████ █   █  ███  ████   ███                      
-                     █   █ █     █   █ █   █ █   █ █   █                     
-                     █████ ████  █   █ █   █ ████  █████                     
-                     █   █ █      █ █  █   █ █  █  █   █                     
-                     █   █ █████   █    ███  █   █ █   █                     
-                                                                              
-            I'm your JARVIS I can do anything for you, ask me...?             
-                                                                              
-                   ┌─────────────────────────────────────┐                    
-                   │ > Ask AEVORA anything...            │                    
-                   └─────────────────────────────────────┘                    
-                                                                              
-                                                                              
-                                                                              
-                                                                              
-                                                                              
-                                                                              
+                                                                                  • connected
+┌────────────────────┐
+│ Previous Sessions  │
+│────────────────────│
+│ • 2026-12-09 22:12 │
+│ • 2026-12-09 18:40 │
+│ • 2026-12-08 09:05 │
+│                    │
+│                    │
+│                    │
+│                    │                      ███  █████ █   █  ███  ████   ███
+│                    │                     █   █ █     █   █ █   █ █   █ █   █
+│                    │                     █████ ████  █   █ █   █ ████  █████
+│                    │                     █   █ █      █ █  █   █ █  █  █   █
+│                    │                     █   █ █████   █    ███  █   █ █   █
+│                    │
+│                    │            I'm your JARVIS I can do anything for you, ask me...?
+│                    │
+│                    │                ┌───────────────────────────────────────────┐
+│                    │                │ > Ask AEVORA anything...                  │
+│                    │                └───────────────────────────────────────────┘
+│                    │
+│                    │
+│                    │
+│                    │
+│                    │
+│                    │
+│                    │
+└────────────────────┘
 ```
 
-There is no outer frame or top-left label. On short or narrow terminals the
-wordmark switches to a compact `◢ AEVORA` line.
+Every launch appends a session (with its date) to `~/.aevora/sessions.json`; the
+sidebar shows the 50 most recent, newest first. On terminals narrower than 80
+columns the sidebar is hidden, and on short terminals the wordmark collapses to a
+compact `◢ AEVORA` line.
 
 Type `/` to open the command palette (live filtering and `Tab` completion).
 `↑`/`↓` browse history, `Esc` clears the line, `Ctrl+C` quits.
