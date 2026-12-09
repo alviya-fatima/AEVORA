@@ -6,6 +6,24 @@ import { loadConfig, ConfigError } from "./config.js";
 import { runTasks } from "./runner.js";
 import { createTheme, shouldUseColor, formatDuration } from "./util.js";
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const LOGO_FONT = {
+    A: [" ███ ", "█   █", "█████", "█   █", "█   █"],
+    E: ["█████", "█    ", "████ ", "█    ", "█████"],
+    V: ["█   █", "█   █", "█   █", " █ █ ", "  █  "],
+    O: [" ███ ", "█   █", "█   █", "█   █", " ███ "],
+    R: ["████ ", "█   █", "████ ", "█  █ ", "█   █"],
+};
+const LOGO_WORD = "AEVORA";
+const LOGO_ROWS = 5;
+function logoLines() {
+    const glyphs = LOGO_WORD.split("").map((ch) => LOGO_FONT[ch]);
+    const lines = [];
+    for (let r = 0; r < LOGO_ROWS; r++) {
+        lines.push(glyphs.map((g) => g[r]).join(" "));
+    }
+    return lines;
+}
+const LOGO_WIDTH = logoLines()[0]?.length ?? 0;
 const COMMANDS = [
     { cmd: "/run", desc: "Run checks (session config)" },
     { cmd: "/list", desc: "List checks without running" },
@@ -131,6 +149,33 @@ export async function startTui() {
                     return text;
             }
         }
+        const LOGO_STOPS = [
+            [66, 133, 244],
+            [155, 114, 203],
+            [217, 101, 112],
+        ];
+        function logoColor(i, width) {
+            const t = width <= 1 ? 0 : i / (width - 1);
+            const seg = t * (LOGO_STOPS.length - 1);
+            const k = Math.min(LOGO_STOPS.length - 2, Math.floor(seg));
+            const f = seg - k;
+            const a = LOGO_STOPS[k];
+            const b = LOGO_STOPS[k + 1];
+            let r = a[0] + (b[0] - a[0]) * f;
+            let g = a[1] + (b[1] - a[1]) * f;
+            let bl = a[2] + (b[2] - a[2]) * f;
+            const band = 7;
+            const period = width + band * 2;
+            const pos = frame % period;
+            const dist = Math.abs(i - pos);
+            if (dist < band) {
+                const boost = (1 - dist / band) * 0.8;
+                r += (255 - r) * boost;
+                g += (255 - g) * boost;
+                bl += (255 - bl) * boost;
+            }
+            return `38;2;${Math.round(r)};${Math.round(g)};${Math.round(bl)}`;
+        }
         function initGrid(rows, cols) {
             grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ ch: " ", tone: "default" })));
         }
@@ -152,6 +197,25 @@ export async function startTui() {
                 return;
             const t = text.length > width ? text.slice(0, width) : text;
             put(row, left + Math.floor((width - t.length) / 2), t, tone);
+        }
+        function putColor(row, col, text, colorFn) {
+            if (row < 0 || row >= grid.length)
+                return;
+            const cells = grid[row];
+            if (!cells)
+                return;
+            for (let i = 0; i < text.length; i++) {
+                const c = col + i;
+                if (c >= 0 && c < cells.length)
+                    cells[c] = { ch: text[i], tone: "default", color: colorFn(i) };
+            }
+        }
+        function centeredColor(row, left, right, text) {
+            const width = right - left + 1;
+            if (width <= 0)
+                return;
+            const t = text.length > width ? text.slice(0, width) : text;
+            putColor(row, left + Math.floor((width - t.length) / 2), t, (i) => logoColor(i, t.length));
         }
         function hline(row, c1, c2, ch = "─", tone = "dim") {
             if (row < 0 || row >= grid.length)
@@ -227,13 +291,10 @@ export async function startTui() {
             const composerTop = bottom - 7;
             const contentBottom = composerTop - 1;
             let row = top + 1;
-            if (contentBottom - row >= 12) {
-                const logoTop = Array(6).fill("▄▀▀▀").join(" ");
-                const logoBottom = Array(6).fill("█▄▄ ").join(" ");
-                centered(row++, innerL, innerR, logoTop, "logo");
-                centered(row++, innerL, innerR, logoBottom, "logo");
+            if (contentBottom - row >= 12 && innerW >= LOGO_WIDTH + 2) {
+                for (const line of logoLines())
+                    centeredColor(row++, innerL, innerR, line);
                 row++;
-                centered(row++, innerL, innerR, "A E V O R A", "cyan");
                 centered(row++, innerL, innerR, "AUTONOMOUS INTELLIGENCE SYSTEM", "dim");
                 centered(row++, innerL, innerR, "THINK DEEPER. BUILD SMARTER.", "dim");
                 row++;
@@ -403,19 +464,26 @@ export async function startTui() {
                 const cells = grid[r];
                 let line = "";
                 let tone = cells[0].tone;
+                let color = cells[0].color;
                 let run = cells[0].ch;
+                const flush = () => {
+                    if (!run)
+                        return;
+                    line += color && theme.enabled ? `\u001b[${color}m${run}\u001b[0m` : colorTone(tone, run);
+                };
                 for (let c = 1; c < cells.length; c++) {
                     const cell = cells[c];
-                    if (cell.tone === tone) {
+                    if (cell.tone === tone && cell.color === color) {
                         run += cell.ch;
                     }
                     else {
-                        line += colorTone(tone, run);
+                        flush();
                         tone = cell.tone;
+                        color = cell.color;
                         run = cell.ch;
                     }
                 }
-                line += colorTone(tone, run);
+                flush();
                 out += `\u001b[${r + 1};1H\u001b[2K` + line;
             }
             const cc = Math.min(cols, Math.max(1, caretCol));
@@ -655,11 +723,6 @@ export async function startTui() {
             taskRows.clear();
             say(`running ${tasks.length} check${tasks.length === 1 ? "" : "s"} from ${cfgPath}`, "dim");
             render();
-            const timer = setInterval(() => {
-                frame++;
-                render();
-            }, 80);
-            timers.add(timer);
             try {
                 const results = await runTasks(config, tasks, {
                     bail: opts.bail,
@@ -706,8 +769,6 @@ export async function startTui() {
                 say(`error: ${err instanceof Error ? err.message : String(err)}`, "red");
             }
             finally {
-                clearInterval(timer);
-                timers.delete(timer);
                 busy = false;
                 render();
             }
@@ -973,6 +1034,11 @@ export async function startTui() {
         process.stdin.resume();
         process.stdin.on("data", onData);
         process.stdout.on("resize", render);
+        const animTimer = setInterval(() => {
+            frame = (frame + 1) % 100000;
+            render();
+        }, 90);
+        timers.add(animTimer);
         say("Welcome back.", "default");
         say("AEVORA is initialized and ready.", "default");
         say("What are we building today?", "cyan");
