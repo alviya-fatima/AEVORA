@@ -135,6 +135,7 @@ export async function startTui(): Promise<number> {
     let escTimer: NodeJS.Timeout | null = null;
 
     let grid: Cell[][] = [];
+    let prevGrid: Cell[][] = [];
     let caretRow = 0;
     let caretCol = 1;
 
@@ -400,42 +401,56 @@ export async function startTui(): Promise<number> {
       caretCol = left + 5 + shown.length;
     }
 
+    function cellSame(a: Cell | undefined, b: Cell | undefined): boolean {
+      if (!a || !b) return false;
+      return a.ch === b.ch && a.tone === b.tone && a.color === b.color;
+    }
+
+    function styled(tone: Tone, color: string | undefined, text: string): string {
+      if (!text) return "";
+      return color && theme.enabled ? `\u001b[${color}m${text}\u001b[0m` : colorTone(tone, text);
+    }
+
     function render(): void {
       if (cleaned) return;
       const cols = Math.max(20, process.stdout.columns || 80);
       const rows = Math.max(8, process.stdout.rows || 24);
       initGrid(rows, cols);
-
       drawScreen(rows, cols);
 
-      let out = "\u001b[?25l";
+      const outCols = Math.max(1, cols - 1);
+      const full = prevGrid.length !== rows || (prevGrid[0]?.length ?? 0) !== cols;
+      let out = "\u001b[?2026h\u001b[?7l\u001b[?25l";
+      if (full) out += "\u001b[H\u001b[2J";
+
       for (let r = 0; r < rows; r++) {
         const cells = grid[r]!;
-        let line = "";
-        let tone = cells[0]!.tone;
-        let color = cells[0]!.color;
-        let run = cells[0]!.ch;
-        const flush = () => {
-          if (!run) return;
-          line += color && theme.enabled ? `\u001b[${color}m${run}\u001b[0m` : colorTone(tone, run);
-        };
-        for (let c = 1; c < cells.length; c++) {
-          const cell = cells[c]!;
-          if (cell.tone === tone && cell.color === color) {
-            run += cell.ch;
-          } else {
-            flush();
-            tone = cell.tone;
-            color = cell.color;
-            run = cell.ch;
+        const rowPrev = prevGrid[r];
+        let c = 0;
+        while (c < outCols) {
+          if (!full && cellSame(cells[c], rowPrev?.[c])) {
+            c++;
+            continue;
           }
+          const start = c;
+          const tone = cells[c]!.tone;
+          const color = cells[c]!.color;
+          let text = "";
+          while (c < outCols) {
+            const cell = cells[c]!;
+            if (!full && cellSame(cell, rowPrev?.[c])) break;
+            if (cell.tone !== tone || cell.color !== color) break;
+            text += cell.ch;
+            c++;
+          }
+          out += `\u001b[${r + 1};${start + 1}H` + styled(tone, color, text);
         }
-        flush();
-        out += `\u001b[${r + 1};1H\u001b[2K` + line;
       }
-      const cc = Math.min(cols, Math.max(1, caretCol));
-      out += `\u001b[${caretRow + 1};${cc}H\u001b[?25h`;
+
+      const cc = Math.min(outCols, Math.max(1, caretCol));
+      out += `\u001b[${caretRow + 1};${cc}H\u001b[?25h\u001b[?7h\u001b[?2026l`;
       process.stdout.write(out);
+      prevGrid = grid;
     }
 
     function setInput(value: string): void {
