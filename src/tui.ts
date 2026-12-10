@@ -1,6 +1,7 @@
 import { writeFile, access, readFile, mkdir } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve as resolvePath } from "node:path";
 import { homedir } from "node:os";
+import { spawnSync } from "node:child_process";
 import { VERSION, parseArgs } from "./cli.js";
 import { loadConfig, ConfigError } from "./config.js";
 import { runTasks } from "./runner.js";
@@ -60,6 +61,13 @@ const COMMANDS: { cmd: string; desc: string }[] = [
   { cmd: "/list", desc: "List checks without running" },
   { cmd: "/use", desc: "Use a config for this session" },
   { cmd: "/init", desc: "Create a starter aevora.json" },
+  { cmd: "/new", desc: "New session  (ctrl+x n)" },
+  { cmd: "/switch", desc: "Switch session  (ctrl+x l)" },
+  { cmd: "/model", desc: "Switch model  (ctrl+x m)" },
+  { cmd: "/editor", desc: "Open config in $EDITOR  (ctrl+x e)" },
+  { cmd: "/stash", desc: "Stash / restore prompt  (ctrl+x s)" },
+  { cmd: "/skills", desc: "List skills  (ctrl+x k)" },
+  { cmd: "/move", desc: "Move to another project dir" },
   { cmd: "/clear", desc: "Clear the activity log" },
   { cmd: "/help", desc: "Show help" },
   { cmd: "/version", desc: "Show version" },
@@ -135,6 +143,11 @@ export async function startTui(): Promise<number> {
     let sessionConfig: string | undefined;
     let configTasks = 0;
     let sessions: SessionRecord[] = [];
+    let activeSession = 0;
+    let stash = "";
+    let leader = false;
+    let notice = "";
+    let noticeTone: Tone = "dim";
 
     const taskRows = new Map<number, LogLine>();
     const timers = new Set<NodeJS.Timeout>();
@@ -351,8 +364,9 @@ export async function startTui(): Promise<number> {
       const max = Math.max(0, bottom - (top + 3));
       sessions.slice(0, max).forEach((s, i) => {
         const row = top + 3 + i;
-        put(row, left + 2, "•", i === 0 ? "green" : "dim");
-        put(row, left + 4, formatDate(s.at), i === 0 ? "default" : "dim");
+        const active = i === activeSession;
+        put(row, left + 2, "•", active ? "green" : "dim");
+        put(row, left + 4, formatDate(s.at), active ? "default" : "dim");
       });
     }
 
@@ -368,6 +382,7 @@ export async function startTui(): Promise<number> {
       const contentR = cols - 2;
       const contentW = contentR - contentL + 1;
       if (showSide) drawSidebar(1, Math.max(1, rows - 2), 0, sideW - 1);
+      if (notice) centered(1, contentL, contentR, notice, noticeTone);
 
       const subtitle = "I'm your JARVIS I can do anything for you, ask me...?";
       const lines = logoLines();
@@ -593,7 +608,108 @@ export async function startTui(): Promise<number> {
     function pushHelp(): void {
       say("Commands", "bold");
       for (const c of COMMANDS) say(`  ${c.cmd.padEnd(9)} ${c.desc}`, "default");
+      say("Leader: Ctrl+X then l=switch n=new m=model e=editor s=stash k=skills", "dim");
       say("Flags: --bail --filter <re> --concurrency <n> --timeout <ms>", "dim");
+    }
+
+    function newSession(): void {
+      addSession();
+      void persistSessions();
+      log = [];
+      input = [];
+      caret = 0;
+      paletteSel = 0;
+      notice = "New session started";
+      noticeTone = "green";
+    }
+
+    function switchSession(): void {
+      if (sessions.length === 0) {
+        notice = "No sessions recorded";
+        noticeTone = "yellow";
+        return;
+      }
+      activeSession = (activeSession + 1) % sessions.length;
+      const s = sessions[activeSession]!;
+      notice = `Session ${formatDate(s.at)}${s.cwd ? "  " + s.cwd : ""}`;
+      noticeTone = "dim";
+    }
+
+    function switchModel(): void {
+      notice = "Switch model: no models configured in AEVORA";
+      noticeTone = "yellow";
+    }
+
+    function stashPrompt(): void {
+      if (input.length === 0 && stash) {
+        input = Array.from(stash);
+        caret = input.length;
+        stash = "";
+        notice = "Prompt restored";
+        noticeTone = "green";
+      } else {
+        stash = input.join("");
+        input = [];
+        caret = 0;
+        notice = stash ? "Prompt stashed" : "Nothing to stash";
+        noticeTone = stash ? "dim" : "yellow";
+      }
+    }
+
+    function showSkills(): void {
+      notice = "Skills: none configured in AEVORA";
+      noticeTone = "yellow";
+    }
+
+    function openEditor(): void {
+      const editor = process.env.EDITOR || process.env.VISUAL || (process.platform === "win32" ? "notepad" : "vi");
+      const file = sessionConfig ?? "aevora.json";
+      buf = "";
+      try {
+        process.stdin.setRawMode(false);
+      } catch {
+        /* ignore */
+      }
+      process.stdin.pause();
+      process.stdout.write("\u001b[?25h\u001b[?1049l");
+      let error: string | undefined;
+      try {
+        const res = spawnSync(`${editor} "${file}"`, { stdio: "inherit", shell: true });
+        if (res.error) error = res.error.message;
+      } catch (err) {
+        error = err instanceof Error ? err.message : String(err);
+      }
+      process.stdout.write("\u001b[?1049h\u001b[2J\u001b[H");
+      try {
+        process.stdin.setRawMode(true);
+      } catch {
+        /* ignore */
+      }
+      process.stdin.resume();
+      prevGrid = [];
+      notice = error ? `Editor failed: ${error}` : `Edited ${file}`;
+      noticeTone = error ? "red" : "green";
+      render();
+    }
+
+    function doMove(dir?: string): void {
+      if (!dir) {
+        notice = "Usage: /move <project dir>";
+        noticeTone = "red";
+        return;
+      }
+      const target = resolvePath(dir);
+      try {
+        process.chdir(target);
+      } catch {
+        notice = `cannot move to ${target}`;
+        noticeTone = "red";
+        return;
+      }
+      addSession();
+      void persistSessions();
+      notice = `Moved to ${target}`;
+      noticeTone = "green";
     }
 
     async function doInit(target = "aevora.json"): Promise<void> {
@@ -797,6 +913,30 @@ export async function startTui(): Promise<number> {
         case "run":
           await doRun(rest);
           break;
+        case "new":
+          newSession();
+          break;
+        case "switch":
+        case "sessions":
+          switchSession();
+          break;
+        case "model":
+          switchModel();
+          break;
+        case "stash":
+          stashPrompt();
+          break;
+        case "skills":
+          showSkills();
+          break;
+        case "editor":
+        case "edit":
+          openEditor();
+          break;
+        case "move":
+        case "cd":
+          doMove(rest[0]);
+          break;
         default:
           if (await fileExists(line)) await doRun([line]);
           else say(`unknown command: ${cmd} (try /help)`, "red");
@@ -809,6 +949,7 @@ export async function startTui(): Promise<number> {
       input = [];
       caret = 0;
       paletteSel = 0;
+      notice = "";
       if (!line) {
         render();
         return;
@@ -896,6 +1037,28 @@ export async function startTui(): Promise<number> {
     function processBuffer(): void {
       while (buf.length > 0) {
         const c = buf[0]!;
+        if (leader) {
+          leader = false;
+          if (c === "\u001b") continue;
+          buf = buf.slice(1);
+          const key = c.toLowerCase();
+          if (key === "l") switchSession();
+          else if (key === "n") newSession();
+          else if (key === "m") switchModel();
+          else if (key === "e") openEditor();
+          else if (key === "s") stashPrompt();
+          else if (key === "k") showSkills();
+          render();
+          continue;
+        }
+        if (c === "\u0018") {
+          buf = buf.slice(1);
+          leader = true;
+          notice = "Ctrl+X …";
+          noticeTone = "dim";
+          render();
+          continue;
+        }
         if (c === "\u001b") {
           if (buf.length === 1) {
             if (!escTimer) {
@@ -1004,15 +1167,24 @@ export async function startTui(): Promise<number> {
       }
     }
 
-    async function recordSession(): Promise<void> {
-      const record: SessionRecord = { at: new Date().toISOString(), cwd: process.cwd() };
-      sessions = [record, ...sessions].slice(0, 50);
+    async function persistSessions(): Promise<void> {
       try {
         await mkdir(join(homedir(), ".aevora"), { recursive: true });
         await writeFile(sessionFile(), JSON.stringify(sessions, null, 2));
       } catch {
         /* best effort */
       }
+    }
+
+    function addSession(): void {
+      const record: SessionRecord = { at: new Date().toISOString(), cwd: process.cwd() };
+      sessions = [record, ...sessions].slice(0, 50);
+      activeSession = 0;
+    }
+
+    async function recordSession(): Promise<void> {
+      addSession();
+      await persistSessions();
     }
 
     async function loadInitial(): Promise<void> {

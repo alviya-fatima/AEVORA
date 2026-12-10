@@ -111,7 +111,9 @@ columns the sidebar is hidden, and on short terminals the wordmark collapses to 
 compact `◢ AEVORA` line.
 
 Type `/` to open the command palette (live filtering and `Tab` completion).
-`↑`/`↓` browse history, `Esc` clears the line, `Ctrl+C` quits.
+`↑`/`↓` browse history, `Esc` clears the line, `Ctrl+C` quits. `Ctrl+X` is a
+leader prefix: `l` switch session, `n` new session, `m` model, `e` editor,
+`s` stash, `k` skills.
 
 | Command | Description |
 | --- | --- |
@@ -119,6 +121,13 @@ Type `/` to open the command palette (live filtering and `Tab` completion).
 | `/list [config]` | List checks without running |
 | `/use <config>` | Use a config for the rest of the session |
 | `/init [file]` | Create a starter `aevora.json` |
+| `/new` | Start a new session (`Ctrl+X n`) |
+| `/switch` | Cycle the active session in history (`Ctrl+X l`) |
+| `/model` | Switch model — placeholder, none configured (`Ctrl+X m`) |
+| `/editor` | Open the session config in `$EDITOR` (`Ctrl+X e`) |
+| `/stash` | Stash / restore the current prompt (`Ctrl+X s`) |
+| `/skills` | List skills — placeholder (`Ctrl+X k`) |
+| `/move <dir>` | Move to another project dir and record a session |
 | `/version` | Show version |
 | `/clear` | Clear the activity log |
 | `/help` | Show commands |
