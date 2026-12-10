@@ -5,7 +5,7 @@
   const STORE = "aevora.identity.v1";
 
   const form = document.getElementById("signup");
-  const logEl = document.getElementById("log");
+  const statusEl = document.getElementById("status");
   const result = document.getElementById("result");
   const tokenEl = document.getElementById("token");
   const copyBtn = document.getElementById("copyBtn");
@@ -14,14 +14,14 @@
   const handleEl = document.getElementById("handle");
   const passEl = document.getElementById("passphrase");
 
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  function setStatus(text, tone) {
+    statusEl.textContent = text;
+    statusEl.className = "status-line" + (tone ? " " + tone : "");
+  }
 
-  function line(text, cls) {
-    const span = document.createElement("span");
-    span.className = "line" + (cls ? " " + cls : "");
-    span.textContent = text;
-    logEl.appendChild(span);
-    logEl.scrollTop = logEl.scrollHeight;
+  function clearStatus() {
+    statusEl.textContent = "";
+    statusEl.className = "status-line";
   }
 
   function randomToken() {
@@ -37,11 +37,11 @@
     return "aev_live_" + hex;
   }
 
-  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const validEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
   async function createIdentity(email, handle) {
     if (!API_BASE) {
-      await sleep(900);
+      await new Promise((resolve) => setTimeout(resolve, 450));
       return randomToken();
     }
     const res = await fetch(API_BASE + "/api/signup", {
@@ -65,46 +65,33 @@
     const handle = handleEl.value.trim().replace(/^@/, "");
     const pass = passEl.value;
 
-    logEl.textContent = "";
     result.hidden = true;
+    clearStatus();
 
     if (!validEmail(email)) {
-      line("! invalid email format", "err");
+      setStatus("Enter a valid email address.", "err");
       emailEl.focus();
       return;
     }
     if (!/^[a-z0-9_.-]{2,24}$/i.test(handle)) {
-      line("! handle must be 2-24 chars: a-z 0-9 _ . -", "err");
+      setStatus("Handle: 2–24 characters, a–z 0–9 _ . -", "err");
       handleEl.focus();
       return;
     }
     if (pass.length < 8) {
-      line("! passphrase needs 8+ characters", "err");
+      setStatus("Passphrase needs at least 8 characters.", "err");
       passEl.focus();
       return;
     }
 
     submitBtn.disabled = true;
-    line("> identity create --email " + email, "cmd");
-    line("  negotiating tls 1.3 ... ok", "dim");
-    await sleep(320);
-    line("  allocating namespace @" + handle + " ... ok", "dim");
-    await sleep(300);
-    line("  generating keys ... ok", "dim");
+    setStatus("Creating identity…");
 
     try {
       const token = await createIdentity(email, handle);
-      await sleep(340);
-      line("  linking sessions / configs / prompts ... ok", "dim");
-      await sleep(220);
-      line("  status: 201 created", "ok");
-
       tokenEl.textContent = token;
       result.hidden = false;
-      if (result.scrollIntoView) {
-        result.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-
+      setStatus("");
       try {
         localStorage.setItem(
           STORE,
@@ -113,26 +100,27 @@
       } catch (_) {
         /* storage may be unavailable */
       }
+      if (result.scrollIntoView) {
+        result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
     } catch (err) {
-      const message = err && err.message ? err.message : "signup failed";
-      line("! " + message, "err");
-      line("  check the API endpoint and try again", "dim");
+      const message = err && err.message ? err.message : "could not create identity";
+      setStatus(message + ".", "err");
     } finally {
       submitBtn.disabled = false;
     }
   });
 
   copyBtn.addEventListener("click", async () => {
-    const token = tokenEl.textContent || "";
     try {
-      await navigator.clipboard.writeText(token);
-      copyBtn.textContent = "copied";
+      await navigator.clipboard.writeText(tokenEl.textContent || "");
+      copyBtn.textContent = "Copied";
     } catch (_) {
-      copyBtn.textContent = "select + copy";
+      copyBtn.textContent = "Select + copy";
     }
     setTimeout(() => {
-      copyBtn.textContent = "copy";
-    }, 1600);
+      copyBtn.textContent = "Copy";
+    }, 1500);
   });
 
   try {
