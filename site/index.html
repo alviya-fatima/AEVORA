@@ -3,62 +3,70 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AEVORA — create identity</title>
+    <title>AEVORA — identity node</title>
     <meta
       name="description"
       content="Create your AEVORA identity. One account for every session, config, and prompt."
     />
-    <meta name="theme-color" content="#070b14" />
+    <meta name="theme-color" content="#04080f" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="sheet">
-      <header class="head">
-        <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>AEVORA</a>
-        <div class="head-status">
-          <span class="sq" aria-hidden="true"></span> identity node online
-        </div>
+    <div class="crt" aria-hidden="true"></div>
+
+    <main class="term">
+      <header class="term-bar">
+        <span class="tb-title">AEVORA</span>
+        <span class="tb-path">~/identity/new</span>
+        <span class="tb-status"><i aria-hidden="true"></i>online</span>
       </header>
 
-      <div class="subbar">
-        <span>AEVORA harness</span>
-        <span>Zero runtime deps</span>
-        <span>Win / Mac / Linux</span>
-        <span class="right">MIT</span>
-      </div>
+      <div class="term-body">
+        <aside class="readout" aria-label="System readout">
+          <p class="r-label">// system</p>
+          <dl class="r-list">
+            <div><dt>os</dt><dd>win / mac / linux</dd></div>
+            <div><dt>node</dt><dd>&gt;= 18</dd></div>
+            <div><dt>deps</dt><dd>0</dd></div>
+            <div><dt>build</dt><dd>0.3.0</dd></div>
+          </dl>
 
-      <div class="body">
-        <aside class="meta" aria-label="Document details">
-          <div class="meta-rows">
-            <div class="meta-row"><span>Doc</span><span>AEV/ID-01</span></div>
-            <div class="meta-row"><span>Build</span><span>0.3.0</span></div>
-            <div class="meta-row"><span>Status</span><span class="ok">Accepting</span></div>
-            <div class="meta-row"><span>Auth</span><span>Token</span></div>
-            <div class="meta-row"><span>Host</span><span>GitHub Pages</span></div>
-            <div class="meta-row"><span>Edited</span><span>2026.12.10</span></div>
-          </div>
+          <p class="r-label">// link</p>
+          <dl class="r-list">
+            <div><dt>host</dt><dd>github pages</dd></div>
+            <div><dt>proto</dt><dd>https</dd></div>
+            <div><dt>auth</dt><dd>token</dd></div>
+            <div><dt>status</dt><dd class="ok">accepting</dd></div>
+          </dl>
 
-          <p class="meta-note">
-            One identity for your sessions, configs, prompts, and settings. Sign
-            in once on each machine.
-          </p>
-
-          <pre class="meta-code">$ aevora
+          <p class="r-label">// next</p>
+          <pre class="r-code">$ aevora
 &gt; /account login &lt;token&gt;</pre>
+
+          <p class="r-note">
+            one identity for sessions, configs, prompts, and settings.
+          </p>
         </aside>
 
-        <main class="main">
-          <p class="eyebrow">Identity / new</p>
-          <h1>Create your<br /><span class="blue">AEVORA</span> identity.</h1>
-          <p class="lede">
-            Keep every session, config, and prompt under one account instead of
-            scattered across machines.
+        <section class="console">
+          <p class="cmd-top">
+            <span class="user">root@aevora</span>:<span class="path">~</span>$ ./new_identity.sh
           </p>
 
-          <form id="signup" novalidate>
-            <div class="row">
-              <span class="num" aria-hidden="true">01</span>
-              <label for="email">Email</label>
+          <pre class="logo" aria-label="AEVORA"><span class="l1">███  █████ █   █  ███  ████   ███</span><span class="l2">█   █ █     █   █ █   █ █   █ █   █</span><span class="l3">█████ ████  █   █ █   █ ████  █████</span><span class="l4">█   █ █      █ █  █   █ █  █  █   █</span><span class="l5">█   █ █████   █    ███  █   █ █   █</span></pre>
+
+          <p class="tag">
+            <span class="sig">&gt;</span> create an identity node
+            <span class="cursor" aria-hidden="true">█</span>
+          </p>
+
+          <form id="signup" class="form" novalidate>
+            <span class="form-title">create identity</span>
+
+            <div class="frow">
+              <span class="idx" aria-hidden="true">[01]</span>
+              <label for="email">email</label>
+              <span class="sig" aria-hidden="true">&gt;</span>
               <input
                 id="email"
                 name="email"
@@ -70,9 +78,10 @@
               />
             </div>
 
-            <div class="row">
-              <span class="num" aria-hidden="true">02</span>
-              <label for="handle">Handle</label>
+            <div class="frow">
+              <span class="idx" aria-hidden="true">[02]</span>
+              <label for="handle">handle</label>
+              <span class="sig" aria-hidden="true">&gt;</span>
               <input
                 id="handle"
                 name="handle"
@@ -84,9 +93,10 @@
               />
             </div>
 
-            <div class="row">
-              <span class="num" aria-hidden="true">03</span>
-              <label for="passphrase">Passphrase</label>
+            <div class="frow">
+              <span class="idx" aria-hidden="true">[03]</span>
+              <label for="passphrase">passphrase</label>
+              <span class="sig" aria-hidden="true">&gt;</span>
               <input
                 id="passphrase"
                 name="passphrase"
@@ -98,37 +108,34 @@
               />
             </div>
 
-            <button type="submit" id="submitBtn">
-              <span>Create identity</span>
-              <span aria-hidden="true">→</span>
-            </button>
+            <button type="submit" id="submitBtn">[ create identity ]</button>
           </form>
 
           <p id="status" class="status-line" aria-live="polite"></p>
 
           <section id="result" class="receipt" hidden>
-            <p class="receipt-head">Identity created</p>
-            <p class="muted">Store this token; the CLI asks for it once per machine.</p>
+            <p class="line ok">[+] identity created</p>
+            <p class="line dim">token</p>
             <div class="token-row">
               <code id="token"></code>
-              <button type="button" id="copyBtn">Copy</button>
+              <button type="button" id="copyBtn">[ copy ]</button>
             </div>
-            <p class="muted">Then, in your terminal:</p>
-            <pre class="cmdline">$ aevora
+            <p class="line dim">next</p>
+            <pre class="code">$ aevora
 &gt; /account login <span class="tok">&lt;token&gt;</span></pre>
           </section>
-        </main>
+        </section>
       </div>
 
-      <footer class="foot">
-        <span>AEVORA — MIT</span>
-        <span class="foot-links">
-          <a href="https://github.com/alviya-fatima/AEVORA">Source</a>
-          <a href="https://github.com/alviya-fatima/AEVORA#readme">Docs</a>
+      <footer class="term-foot">
+        <span>AEVORA · MIT</span>
+        <span class="links">
+          <a href="https://github.com/alviya-fatima/AEVORA">source</a> /
+          <a href="https://github.com/alviya-fatima/AEVORA#readme">docs</a>
         </span>
-        <span class="foot-note">Prototype — accounts are not yet server-backed.</span>
+        <span class="proto">prototype — not server-backed</span>
       </footer>
-    </div>
+    </main>
 
     <script src="app.js"></script>
   </body>
