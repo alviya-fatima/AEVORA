@@ -1,13 +1,16 @@
 :root {
-  --bg: #0a0a0b;
-  --ink: #ece9e2;
-  --dim: #8f8f96;
-  --faint: #5f5f66;
-  --line: #232327;
-  --line2: #3a3a41;
-  --accent: #7aa2ff;
+  --bg: #070b14;
+  --panel: #0a0f1a;
+  --meta-bg: #080d17;
+  --ink: #dbeafe;
+  --dim: #8ea3c8;
+  --faint: #5a6b8c;
+  --line: #16233f;
+  --line2: #1e3a8a;
+  --accent: #60a5fa;
+  --accent-deep: #1e3a8a;
   --ok: #69d693;
-  --bad: #ff8a8a;
+  --bad: #f87171;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
   --sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif;
@@ -37,7 +40,7 @@ body {
 
 ::selection {
   background: var(--accent);
-  color: #08080a;
+  color: #06101f;
 }
 
 a {
@@ -46,7 +49,7 @@ a {
 }
 
 a:hover {
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .sheet {
@@ -54,6 +57,7 @@ a:hover {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  border-top: 2px solid var(--accent-deep);
   border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
 }
@@ -64,7 +68,7 @@ a:hover {
   justify-content: space-between;
   gap: 16px;
   padding: 18px 28px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line2);
 }
 
 .brand {
@@ -76,6 +80,7 @@ a:hover {
   font-size: 13px;
   letter-spacing: 0.3em;
   text-transform: uppercase;
+  color: var(--ink);
 }
 
 .brand .mark {
@@ -130,6 +135,7 @@ a:hover {
   padding: 28px;
   display: flex;
   flex-direction: column;
+  background: var(--meta-bg);
 }
 
 .meta-row {
@@ -178,7 +184,7 @@ a:hover {
   font-size: 10px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--accent);
 }
 
 h1 {
@@ -188,6 +194,11 @@ h1 {
   font-size: clamp(44px, 6.4vw, 88px);
   line-height: 0.94;
   letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+h1 .blue {
+  color: var(--accent);
 }
 
 .lede {
@@ -212,7 +223,7 @@ h1 {
 }
 
 .row:focus-within {
-  background: #101014;
+  background: rgba(96, 165, 250, 0.06);
 }
 
 .num {
@@ -245,7 +256,7 @@ h1 {
 }
 
 .row input::placeholder {
-  color: #414148;
+  color: var(--faint);
 }
 
 button[type="submit"] {
@@ -256,20 +267,21 @@ button[type="submit"] {
   justify-content: space-between;
   gap: 16px;
   padding: 17px 20px;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: #0a0a0b;
+  border: 1px solid var(--accent-deep);
+  background: var(--accent-deep);
+  color: var(--ink);
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 button[type="submit"]:hover {
   background: var(--accent);
   border-color: var(--accent);
+  color: #06101f;
 }
 
 button[type="submit"]:disabled {
@@ -313,7 +325,7 @@ button[type="submit"] span:last-child {
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--ok);
+  color: var(--accent);
 }
 
 .muted {
@@ -327,6 +339,7 @@ button[type="submit"] span:last-child {
   align-items: stretch;
   margin: 12px 0;
   border: 1px solid var(--line2);
+  background: var(--meta-bg);
 }
 
 #token {
@@ -354,7 +367,7 @@ button[type="submit"] span:last-child {
 }
 
 #copyBtn:hover {
-  background: #17171b;
+  background: rgba(96, 165, 250, 0.12);
   color: var(--ink);
 }
 
@@ -362,6 +375,7 @@ button[type="submit"] span:last-child {
   margin: 12px 0 0;
   padding: 14px;
   border: 1px solid var(--line);
+  background: var(--meta-bg);
   color: var(--dim);
   font-size: 12px;
   line-height: 1.7;
@@ -369,7 +383,7 @@ button[type="submit"] span:last-child {
 }
 
 .cmdline .tok {
-  color: var(--ok);
+  color: var(--accent);
 }
 
 .foot {
@@ -378,7 +392,7 @@ button[type="submit"] span:last-child {
   gap: 24px;
   flex-wrap: wrap;
   padding: 16px 28px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line2);
   font-size: 10px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -396,7 +410,7 @@ button[type="submit"] span:last-child {
 }
 
 .foot-links a:hover {
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .foot-note {
