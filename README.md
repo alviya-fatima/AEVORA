@@ -130,10 +130,32 @@ model, `e` editor, `s` stash, `k` skills.
 | `/stash` | Stash / restore the current prompt (`Ctrl+X s`) |
 | `/skills` | List skills — placeholder (`Ctrl+X k`) |
 | `/move <dir>` | Move to another project dir and record a session |
+| `/account` | Account status; also `login <token>`, `logout`, `signup`, `sync` |
+| `/signup` | Open the AEVORA signup page in your browser |
 | `/version` | Show version |
 | `/clear` | Clear the activity log |
 | `/help` | Show commands |
 | `/quit` / `/exit` | Exit |
+
+### Account & first run
+
+The first time you launch the TUI without a connected account, AEVORA opens your
+AEVORA signup page in the browser so you can create an account. Point it at your
+hosted page with the `AEVORA_SIGNUP_URL` environment variable (PowerShell:
+`$env:AEVORA_SIGNUP_URL = "https://your-domain/signup"`). If it is unset, the TUI
+shows a hint instead of guessing a URL. After signing up, connect the CLI by
+pasting the account token shown on the site:
+
+```
+/account login <token>
+```
+
+The token is saved to `~/.aevora/account.json`, while `~/.aevora/state.json`
+remembers that onboarding was shown so the browser only opens once. Use
+`/account status`, `/account logout`, and `/account signup` to manage the
+connection. Cross-device sync of sessions, configs, prompts, and settings is wired
+through `/account sync` and will talk to the hosted API once `AEVORA_API_URL` is
+configured.
 
 `aevora -i` (or `--interactive`) forces the TUI. When stdin is piped (not a
 terminal) `aevora -i` falls back to a minimal line prompt, and `aevora --mini`
