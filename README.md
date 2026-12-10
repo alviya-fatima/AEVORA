@@ -139,12 +139,15 @@ model, `e` editor, `s` stash, `k` skills.
 
 ### Account & first run
 
-The first time you launch the TUI without a connected account, AEVORA opens your
-AEVORA signup page in the browser so you can create an account. Point it at your
-hosted page with the `AEVORA_SIGNUP_URL` environment variable (PowerShell:
-`$env:AEVORA_SIGNUP_URL = "https://your-domain/signup"`). If it is unset, the TUI
-shows a hint instead of guessing a URL. After signing up, connect the CLI by
-pasting the account token shown on the site:
+The first time you launch the TUI without a connected account, AEVORA opens the
+AEVORA signup page in the browser so you can create an account. By default it
+points at the project's static signup site,
+[alviya-fatima.github.io/AEVORA](https://alviya-fatima.github.io/AEVORA/)
+(source in [`site/`](site/), deployed to GitHub Pages by
+`.github/workflows/pages.yml`). Set `AEVORA_SIGNUP_URL` to use a different hosted
+page (PowerShell:
+`$env:AEVORA_SIGNUP_URL = "https://your-domain.xyz/signup"`). After signing up,
+connect the CLI by pasting the account token shown on the site:
 
 ```
 /account login <token>
