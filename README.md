@@ -115,7 +115,7 @@ completion). Press `Ctrl+P` for the full command menu — `↑`/`↓` to choose,
 `Enter` to apply, `Esc` to close; a small `Ctrl+P  all commands` hint sits at the
 bottom of the screen. `↑`/`↓` browse history, `Esc` clears the line, `Ctrl+C`
 quits. `Ctrl+X` is a leader prefix: `l` switch session, `n` new session, `m`
-model, `e` editor, `s` stash, `k` skills.
+model, `e` editor, `s` stash, `k` skills, `v` voice.
 
 | Command | Description |
 | --- | --- |
@@ -129,6 +129,8 @@ model, `e` editor, `s` stash, `k` skills.
 | `/editor` | Open the session config in `$EDITOR` (`Ctrl+X e`) |
 | `/stash` | Stash / restore the current prompt (`Ctrl+X s`) |
 | `/skills` | List skills — placeholder (`Ctrl+X k`) |
+| `/voice` | Toggle voice: speak to AEVORA and hear replies (`Ctrl+X v`) |
+| `/say <text>` | Speak text aloud with the local JARVIS voice |
 | `/move <dir>` | Move to another project dir and record a session |
 | `/account` | Account status; also `login <token>`, `logout`, `signup`, `sync` |
 | `/signup` | Open the AEVORA signup page in your browser |
@@ -159,6 +161,21 @@ remembers that onboarding was shown so the browser only opens once. Use
 connection. Cross-device sync of sessions, configs, prompts, and settings is wired
 through `/account sync` and will talk to the hosted API once `AEVORA_API_URL` is
 configured.
+
+### Voice (JARVIS)
+
+Once an account is connected, press `Ctrl+X v` (or run `/voice`) to talk to
+AEVORA. Speech-to-text uses the built-in Windows `System.Speech` recognizer
+(nothing to install); the top bar shows `◉ listening` while the mic is open.
+AEVORA answers out loud with the local text-to-speech voice and keeps listening,
+so you can hold a conversation. Try "hello", "run the checks", "list checks",
+"new session", "switch session", "open the editor", "stash the prompt", "skills",
+"what time is it", "help", or "stand by".
+
+Use `/say <text>` to make AEVORA speak anything on demand. Voice input requires
+Windows; on macOS and Linux `/say` still works through `say` / `spd-say`. Speech
+recognition needs a microphone and microphone access enabled in Windows privacy
+settings — if the mic is blocked the TUI reports the error and turns voice off.
 
 `aevora -i` (or `--interactive`) forces the TUI. When stdin is piped (not a
 terminal) `aevora -i` falls back to a minimal line prompt, and `aevora --mini`

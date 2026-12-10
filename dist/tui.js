@@ -6,6 +6,7 @@ import { VERSION, parseArgs } from "./cli.js";
 import { loadConfig, ConfigError } from "./config.js";
 import { runTasks } from "./runner.js";
 import { createTheme, shouldUseColor, formatDuration } from "./util.js";
+import { listenOnce, speak, stopListening, stopSpeaking, stopVoice, voiceSupported } from "./voice.js";
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const LOGO_FONT = {
     A: [" ███ ", "█   █", "█████", "█   █", "█   █"],
@@ -37,6 +38,8 @@ const COMMANDS = [
     { cmd: "/editor", desc: "Open config in $EDITOR  (ctrl+x e)" },
     { cmd: "/stash", desc: "Stash / restore prompt  (ctrl+x s)" },
     { cmd: "/skills", desc: "List skills  (ctrl+x k)" },
+    { cmd: "/voice", desc: "Toggle voice: speak to AEVORA  (ctrl+x v)" },
+    { cmd: "/say", desc: "Speak text aloud (JARVIS voice)" },
     { cmd: "/move", desc: "Move to another project dir" },
     { cmd: "/account", desc: "Account status / login / logout" },
     { cmd: "/signup", desc: "Open the AEVORA signup page" },
@@ -124,6 +127,9 @@ export async function startTui() {
         let menuSel = 0;
         let notice = "";
         let noticeTone = "dim";
+        let voiceEnabled = false;
+        let listening = false;
+        let voiceToken = 0;
         const taskRows = new Map();
         const timers = new Set();
         const decoder = new TextDecoder();
@@ -343,6 +349,10 @@ export async function startTui() {
             const connCol = Math.max(2, cols - conn.length - 1);
             put(0, connCol - 2, "•", "green");
             put(0, connCol, conn, "dim");
+            if (voiceEnabled) {
+                const label = listening ? "◉ listening" : "◉ voice";
+                put(0, 1, label, listening ? "green" : "dim");
+            }
             const showSide = cols >= 80 && rows >= 18;
             const sideW = showSide ? 22 : 0;
             const contentL = showSide ? sideW + 1 : 0;
@@ -592,6 +602,12 @@ export async function startTui() {
             if (cleaned)
                 return;
             cleaned = true;
+            try {
+                stopVoice();
+            }
+            catch {
+                /* ignore */
+            }
             if (escTimer) {
                 clearTimeout(escTimer);
                 escTimer = null;
@@ -619,7 +635,7 @@ export async function startTui() {
             say("Commands", "bold");
             for (const c of COMMANDS)
                 say(`  ${c.cmd.padEnd(9)} ${c.desc}`, "default");
-            say("Leader: Ctrl+X then l=switch n=new m=model e=editor s=stash k=skills", "dim");
+            say("Leader: Ctrl+X then l=switch n=new m=model e=editor s=stash k=skills v=voice", "dim");
             say("Flags: --bail --filter <re> --concurrency <n> --timeout <ms>", "dim");
         }
         function newSession() {
@@ -666,6 +682,170 @@ export async function startTui() {
         function showSkills() {
             notice = "Skills: none configured in AEVORA";
             noticeTone = "yellow";
+        }
+        function doSay(text) {
+            const value = text.trim();
+            if (!value) {
+                notice = "usage: /say <text>";
+                noticeTone = "yellow";
+                return;
+            }
+            speak(value);
+            notice = "Speaking…";
+            noticeTone = "dim";
+        }
+        async function toggleVoice() {
+            if (voiceEnabled) {
+                voiceEnabled = false;
+                voiceToken += 1;
+                listening = false;
+                stopListening();
+                stopSpeaking();
+                notice = "Voice off";
+                noticeTone = "dim";
+                render();
+                return;
+            }
+            if (!account) {
+                notice = "Sign in to use voice: /account login <token>";
+                noticeTone = "yellow";
+                render();
+                return;
+            }
+            if (!voiceSupported()) {
+                notice = "Voice input needs Windows speech (System.Speech); /say works elsewhere";
+                noticeTone = "yellow";
+                render();
+                return;
+            }
+            voiceEnabled = true;
+            notice = "Voice on — speak to AEVORA";
+            noticeTone = "green";
+            render();
+            startListening();
+        }
+        function startListening() {
+            if (!voiceEnabled)
+                return;
+            const token = ++voiceToken;
+            listening = true;
+            render();
+            void listenOnce(8000)
+                .then((text) => {
+                if (token !== voiceToken || !voiceEnabled)
+                    return;
+                listening = false;
+                if (text) {
+                    handleVoiceInput(text, token);
+                }
+                else {
+                    render();
+                    scheduleListen(token, 350);
+                }
+            })
+                .catch((err) => {
+                if (token !== voiceToken)
+                    return;
+                listening = false;
+                voiceEnabled = false;
+                const message = err instanceof Error ? err.message : "speech recognition failed";
+                notice = `Voice error: ${message}`;
+                noticeTone = "red";
+                render();
+            });
+        }
+        function scheduleListen(token, delay) {
+            const timer = setTimeout(() => {
+                timers.delete(timer);
+                if (token === voiceToken && voiceEnabled)
+                    startListening();
+            }, delay);
+            timers.add(timer);
+        }
+        function handleVoiceInput(text, token) {
+            const heard = text.trim();
+            notice = `heard: ${heard}`;
+            noticeTone = "dim";
+            const reply = runVoiceCommand(heard);
+            if (reply)
+                speak(reply);
+            render();
+            if (token === voiceToken && voiceEnabled)
+                scheduleListen(token, reply ? 800 : 300);
+        }
+        function runVoiceCommand(text) {
+            const lower = text.toLowerCase().replace(/[.!?,]+$/g, "").trim();
+            if (!lower)
+                return "";
+            if (text.startsWith("/")) {
+                input = Array.from(text);
+                caret = input.length;
+                submit();
+                return "Done.";
+            }
+            if (/^(hi|hello|hey|yo|good (morning|afternoon|evening))\b/.test(lower)) {
+                return "Hello. AEVORA online. How can I help?";
+            }
+            if (/\b(who|what) are you\b/.test(lower)) {
+                return "I'm AEVORA, your local harness. I run checks and keep your sessions, configs, and prompts together.";
+            }
+            if (/\b(help|what can you do)\b/.test(lower)) {
+                return "I can run checks, list them, start a new session, switch sessions, open the editor, stash a prompt, or tell the time. Say run, list, new session, switch, editor, or stash.";
+            }
+            if (/\b(time|clock)\b/.test(lower)) {
+                return `It's ${new Date().toLocaleTimeString()}.`;
+            }
+            if (/^(stop|goodbye|bye|stand by|standby|power off|shut down)$/.test(lower)) {
+                void toggleVoice();
+                return "Standing by.";
+            }
+            if (/\b(quit|exit|close)\b/.test(lower)) {
+                requestQuit();
+                return "";
+            }
+            if (/\b(run|start|execute|test|check)\b/.test(lower)) {
+                void doRun([]);
+                return "Running your checks now.";
+            }
+            if (/\b(list|show)\b/.test(lower)) {
+                void doList([]);
+                return "Here are your checks.";
+            }
+            if (/\b(new session|new conversation|fresh session|restart)\b/.test(lower)) {
+                newSession();
+                return "Started a new session.";
+            }
+            if (/\b(switch|next session|other session)\b/.test(lower)) {
+                switchSession();
+                return "Switching session.";
+            }
+            if (/\b(model)\b/.test(lower)) {
+                switchModel();
+                return "Model switching is a placeholder right now.";
+            }
+            if (/\b(editor|edit)\b/.test(lower)) {
+                openEditor();
+                return "Opening your editor.";
+            }
+            if (/\b(stash|save prompt)\b/.test(lower)) {
+                stashPrompt();
+                return "Prompt stashed.";
+            }
+            if (/\b(skills)\b/.test(lower)) {
+                showSkills();
+                return "Listing skills.";
+            }
+            if (/\b(clear|clean|wipe)\b/.test(lower)) {
+                log = [];
+                return "Cleared the activity log.";
+            }
+            if (/\b(account|sign in|log in|login)\b/.test(lower)) {
+                doAccount(["status"]);
+                return account ? "Your account is connected." : "No account connected. Open the signup page or run account login.";
+            }
+            input = Array.from(text);
+            caret = input.length;
+            return "I didn't recognize a command, so I put that in your prompt.";
         }
         function openMenu() {
             menu = true;
@@ -968,6 +1148,12 @@ export async function startTui() {
                 case "skills":
                     showSkills();
                     break;
+                case "voice":
+                    void toggleVoice();
+                    break;
+                case "say":
+                    doSay(rest.join(" "));
+                    break;
                 case "editor":
                 case "edit":
                     openEditor();
@@ -1105,6 +1291,8 @@ export async function startTui() {
                         stashPrompt();
                     else if (key === "k")
                         showSkills();
+                    else if (key === "v")
+                        void toggleVoice();
                     render();
                     continue;
                 }
