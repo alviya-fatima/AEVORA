@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AEVORA — create identity</title>
+    <meta
+      name="description"
+      content="Create your AEVORA identity. One account for every session, config, and prompt."
+    />
+    <meta name="theme-color" content="#05070d" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="glow" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="tb-left">
+        <span class="prompt">aevora@node:~$</span>
+        <span class="cmd">./identity --new</span>
+        <span class="caret" aria-hidden="true"></span>
+      </div>
+      <div class="tb-right">
+        <span class="dot" aria-hidden="true"></span> online
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <p class="eyebrow">// secure identity node</p>
+        <h1 class="wordmark" data-text="AEVORA">AEVORA</h1>
+        <p class="sub">
+          One account. Your sessions, configs, prompts, and settings —
+          kept together, everywhere.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="panelTitle">
+        <div class="bar">
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="path" id="panelTitle">AEVORA://account/new</span>
+          <span class="badge">tls 1.3</span>
+        </div>
+
+        <form id="signup" autocomplete="on" novalidate>
+          <div class="field">
+            <label for="email">email</label>
+            <div class="input-row">
+              <span class="sig">$</span>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                inputmode="email"
+                placeholder="you@domain.xyz"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="handle">handle</label>
+            <div class="input-row">
+              <span class="sig">$</span>
+              <input
+                id="handle"
+                name="handle"
+                type="text"
+                placeholder="neo"
+                maxlength="24"
+                autocomplete="username"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="passphrase">passphrase</label>
+            <div class="input-row">
+              <span class="sig">$</span>
+              <input
+                id="passphrase"
+                name="passphrase"
+                type="password"
+                placeholder="min 8 characters"
+                minlength="8"
+                autocomplete="new-password"
+                required
+              />
+            </div>
+          </div>
+
+          <button type="submit" id="submitBtn">
+            <span>[</span> create identity <span>]</span>
+          </button>
+
+          <p class="hint">
+            Already registered? Paste your token in the CLI:
+            <code>/account login &lt;token&gt;</code>
+          </p>
+        </form>
+
+        <pre id="log" class="log" aria-live="polite"></pre>
+
+        <div id="result" class="result" hidden>
+          <div class="ok">identity created</div>
+          <p class="muted">Save this token. The CLI needs it once:</p>
+          <div class="token-row">
+            <code id="token"></code>
+            <button type="button" id="copyBtn">copy</button>
+          </div>
+          <p class="muted">Then in your terminal:</p>
+          <pre class="cmdline">
+$ aevora
+&gt; /account login <span class="tok">&lt;token&gt;</span></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>AEVORA</span>
+      <span class="muted"
+        >prototype front-end — set <code>window.AEVORA_API_BASE</code> and wire
+        <code>/api/signup</code> for real accounts</span
+      >
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
