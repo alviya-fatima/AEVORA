@@ -1,7 +1,7 @@
 import { writeFile, access, readFile, mkdir } from "node:fs/promises";
 import { join, resolve as resolvePath } from "node:path";
 import { homedir } from "node:os";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { VERSION, parseArgs } from "./cli.js";
 import { loadConfig, ConfigError } from "./config.js";
 import { runTasks } from "./runner.js";
@@ -30,6 +30,12 @@ interface Cell {
 interface SessionRecord {
   at: string;
   cwd?: string;
+}
+
+interface AccountRecord {
+  token: string;
+  email?: string;
+  at?: string;
 }
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -68,6 +74,8 @@ const COMMANDS: { cmd: string; desc: string }[] = [
   { cmd: "/stash", desc: "Stash / restore prompt  (ctrl+x s)" },
   { cmd: "/skills", desc: "List skills  (ctrl+x k)" },
   { cmd: "/move", desc: "Move to another project dir" },
+  { cmd: "/account", desc: "Account status / login / logout" },
+  { cmd: "/signup", desc: "Open the AEVORA signup page" },
   { cmd: "/clear", desc: "Clear the activity log" },
   { cmd: "/help", desc: "Show help" },
   { cmd: "/version", desc: "Show version" },
@@ -144,6 +152,7 @@ export async function startTui(): Promise<number> {
     let configTasks = 0;
     let sessions: SessionRecord[] = [];
     let activeSession = 0;
+    let account: AccountRecord | null = null;
     let stash = "";
     let leader = false;
     let menu = false;
@@ -1007,6 +1016,12 @@ export async function startTui(): Promise<number> {
         case "cd":
           doMove(rest[0]);
           break;
+        case "account":
+          doAccount(rest);
+          break;
+        case "signup":
+          openSignup();
+          break;
         default:
           if (await fileExists(line)) await doRun([line]);
           else say(`unknown command: ${cmd} (try /help)`, "red");
@@ -1276,9 +1291,158 @@ export async function startTui(): Promise<number> {
       await persistSessions();
     }
 
+    function accountFile(): string {
+      return join(homedir(), ".aevora", "account.json");
+    }
+
+    function stateFile(): string {
+      return join(homedir(), ".aevora", "state.json");
+    }
+
+    async function loadAccount(): Promise<void> {
+      try {
+        const raw = await readFile(accountFile(), "utf8");
+        const p = JSON.parse(raw);
+        if (p && typeof p.token === "string" && p.token) {
+          account = {
+            token: p.token,
+            email: typeof p.email === "string" ? p.email : undefined,
+            at: typeof p.at === "string" ? p.at : undefined,
+          };
+        } else {
+          account = null;
+        }
+      } catch {
+        account = null;
+      }
+    }
+
+    async function saveAccount(): Promise<void> {
+      try {
+        await mkdir(join(homedir(), ".aevora"), { recursive: true });
+        await writeFile(accountFile(), JSON.stringify(account ?? {}, null, 2));
+      } catch {
+        /* best effort */
+      }
+    }
+
+    async function loadOnboarded(): Promise<boolean> {
+      try {
+        const raw = await readFile(stateFile(), "utf8");
+        const p = JSON.parse(raw);
+        return Boolean(p && p.onboarded);
+      } catch {
+        return false;
+      }
+    }
+
+    async function markOnboarded(): Promise<void> {
+      try {
+        await mkdir(join(homedir(), ".aevora"), { recursive: true });
+        await writeFile(stateFile(), JSON.stringify({ onboarded: true }, null, 2));
+      } catch {
+        /* best effort */
+      }
+    }
+
+    function signupUrl(): string {
+      const raw = process.env.AEVORA_SIGNUP_URL;
+      if (!raw) return "";
+      try {
+        const u = new URL(raw);
+        if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+        return u.toString();
+      } catch {
+        return "";
+      }
+    }
+
+    function openBrowser(url: string): void {
+      try {
+        if (process.platform === "win32") {
+          spawn("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
+        } else if (process.platform === "darwin") {
+          spawn("open", [url], { detached: true, stdio: "ignore" }).unref();
+        } else {
+          spawn("xdg-open", [url], { detached: true, stdio: "ignore" }).unref();
+        }
+      } catch {
+        /* best effort */
+      }
+    }
+
+    function openSignup(): void {
+      const url = signupUrl();
+      if (!url) {
+        notice = "Set AEVORA_SIGNUP_URL to open the AEVORA signup page";
+        noticeTone = "yellow";
+        return;
+      }
+      openBrowser(url);
+      notice = "Opening AEVORA signup in your browser";
+      noticeTone = "dim";
+    }
+
+    function doAccount(args: string[]): void {
+      const sub = (args[0] ?? "status").toLowerCase();
+      if (sub === "login") {
+        const token = args[1];
+        if (!token) {
+          notice = "usage: /account login <token>";
+          noticeTone = "red";
+          return;
+        }
+        account = { token, at: new Date().toISOString() };
+        void saveAccount();
+        notice = "Account connected";
+        noticeTone = "green";
+        return;
+      }
+      if (sub === "logout") {
+        account = null;
+        void saveAccount();
+        notice = "Account disconnected";
+        noticeTone = "yellow";
+        return;
+      }
+      if (sub === "signup" || sub === "create" || sub === "open") {
+        openSignup();
+        return;
+      }
+      if (sub === "sync") {
+        notice = "Sync needs AEVORA_API_URL and a hosted backend (not configured)";
+        noticeTone = "yellow";
+        return;
+      }
+      notice = account ? "Account: connected" : "Account: not connected — /account login <token>";
+      noticeTone = account ? "green" : "dim";
+    }
+
+    async function initAccount(): Promise<void> {
+      await loadAccount();
+      if (account) return;
+      const onboarded = await loadOnboarded();
+      if (!onboarded) {
+        const url = signupUrl();
+        if (url) {
+          openBrowser(url);
+          notice = "Create your AEVORA account, then run /account login <token>";
+          noticeTone = "dim";
+          await markOnboarded();
+        } else {
+          notice = "First run: set AEVORA_SIGNUP_URL, then /account login <token>";
+          noticeTone = "yellow";
+        }
+        return;
+      }
+      notice = "No account connected — /account login <token>";
+      noticeTone = "dim";
+    }
+
     async function loadInitial(): Promise<void> {
       await loadSessions();
       await recordSession();
+      await initAccount();
       try {
         const cfg = await loadConfig("aevora.json");
         sessionConfig = "aevora.json";
