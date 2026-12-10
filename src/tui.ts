@@ -62,6 +62,8 @@ function logoLines(): string[] {
 
 const LOGO_WIDTH = logoLines()[0]?.length ?? 0;
 
+const DEFAULT_SIGNUP_URL = "https://alviya-fatima.github.io/AEVORA/";
+
 const COMMANDS: { cmd: string; desc: string }[] = [
   { cmd: "/run", desc: "Run checks (session config)" },
   { cmd: "/list", desc: "List checks without running" },
@@ -1346,7 +1348,7 @@ export async function startTui(): Promise<number> {
     }
 
     function signupUrl(): string {
-      const raw = process.env.AEVORA_SIGNUP_URL;
+      const raw = process.env.AEVORA_SIGNUP_URL || DEFAULT_SIGNUP_URL;
       if (!raw) return "";
       try {
         const u = new URL(raw);

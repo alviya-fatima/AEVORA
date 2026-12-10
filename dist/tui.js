@@ -25,6 +25,7 @@ function logoLines() {
     return lines;
 }
 const LOGO_WIDTH = logoLines()[0]?.length ?? 0;
+const DEFAULT_SIGNUP_URL = "https://alviya-fatima.github.io/AEVORA/";
 const COMMANDS = [
     { cmd: "/run", desc: "Run checks (session config)" },
     { cmd: "/list", desc: "List checks without running" },
@@ -1322,7 +1323,7 @@ export async function startTui() {
             }
         }
         function signupUrl() {
-            const raw = process.env.AEVORA_SIGNUP_URL;
+            const raw = process.env.AEVORA_SIGNUP_URL || DEFAULT_SIGNUP_URL;
             if (!raw)
                 return "";
             try {
