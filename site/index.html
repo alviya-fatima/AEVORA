@@ -8,124 +8,127 @@
       name="description"
       content="Create your AEVORA identity. One account for every session, config, and prompt."
     />
-    <meta name="theme-color" content="#05070d" />
+    <meta name="theme-color" content="#0a0a0b" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="scanlines" aria-hidden="true"></div>
-    <div class="glow" aria-hidden="true"></div>
-
-    <header class="topbar">
-      <div class="tb-left">
-        <span class="prompt">aevora@node:~$</span>
-        <span class="cmd">./identity --new</span>
-        <span class="caret" aria-hidden="true"></span>
-      </div>
-      <div class="tb-right">
-        <span class="dot" aria-hidden="true"></span> online
-      </div>
-    </header>
-
-    <main class="wrap">
-      <section class="hero">
-        <p class="eyebrow">// secure identity node</p>
-        <h1 class="wordmark" data-text="AEVORA">AEVORA</h1>
-        <p class="sub">
-          One account. Your sessions, configs, prompts, and settings —
-          kept together, everywhere.
-        </p>
-      </section>
-
-      <section class="panel" aria-labelledby="panelTitle">
-        <div class="bar">
-          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="path" id="panelTitle">AEVORA://account/new</span>
-          <span class="badge">tls 1.3</span>
+    <div class="sheet">
+      <header class="head">
+        <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>AEVORA</a>
+        <div class="head-status">
+          <span class="sq" aria-hidden="true"></span> identity node online
         </div>
+      </header>
 
-        <form id="signup" autocomplete="on" novalidate>
-          <div class="field">
-            <label for="email">email</label>
-            <div class="input-row">
-              <span class="sig">$</span>
+      <div class="subbar">
+        <span>AEVORA harness</span>
+        <span>Zero runtime deps</span>
+        <span>Win / Mac / Linux</span>
+        <span class="right">MIT</span>
+      </div>
+
+      <div class="body">
+        <aside class="meta" aria-label="Document details">
+          <div class="meta-rows">
+            <div class="meta-row"><span>Doc</span><span>AEV/ID-01</span></div>
+            <div class="meta-row"><span>Build</span><span>0.3.0</span></div>
+            <div class="meta-row"><span>Status</span><span class="ok">Accepting</span></div>
+            <div class="meta-row"><span>Auth</span><span>Token</span></div>
+            <div class="meta-row"><span>Host</span><span>GitHub Pages</span></div>
+            <div class="meta-row"><span>Edited</span><span>2026.12.10</span></div>
+          </div>
+
+          <p class="meta-note">
+            One identity for your sessions, configs, prompts, and settings. Sign
+            in once on each machine.
+          </p>
+
+          <pre class="meta-code">$ aevora
+&gt; /account login &lt;token&gt;</pre>
+        </aside>
+
+        <main class="main">
+          <p class="eyebrow">Identity / new</p>
+          <h1>Create your<br />AEVORA identity.</h1>
+          <p class="lede">
+            Keep every session, config, and prompt under one account instead of
+            scattered across machines.
+          </p>
+
+          <form id="signup" novalidate>
+            <div class="row">
+              <span class="num" aria-hidden="true">01</span>
+              <label for="email">Email</label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 inputmode="email"
-                placeholder="you@domain.xyz"
                 autocomplete="email"
+                placeholder="you@domain.xyz"
                 required
               />
             </div>
-          </div>
 
-          <div class="field">
-            <label for="handle">handle</label>
-            <div class="input-row">
-              <span class="sig">$</span>
+            <div class="row">
+              <span class="num" aria-hidden="true">02</span>
+              <label for="handle">Handle</label>
               <input
                 id="handle"
                 name="handle"
                 type="text"
-                placeholder="neo"
                 maxlength="24"
                 autocomplete="username"
+                placeholder="neo"
                 required
               />
             </div>
-          </div>
 
-          <div class="field">
-            <label for="passphrase">passphrase</label>
-            <div class="input-row">
-              <span class="sig">$</span>
+            <div class="row">
+              <span class="num" aria-hidden="true">03</span>
+              <label for="passphrase">Passphrase</label>
               <input
                 id="passphrase"
                 name="passphrase"
                 type="password"
-                placeholder="min 8 characters"
                 minlength="8"
                 autocomplete="new-password"
+                placeholder="min 8 characters"
                 required
               />
             </div>
-          </div>
 
-          <button type="submit" id="submitBtn">
-            <span>[</span> create identity <span>]</span>
-          </button>
+            <button type="submit" id="submitBtn">
+              <span>Create identity</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </form>
 
-          <p class="hint">
-            Already registered? Paste your token in the CLI:
-            <code>/account login &lt;token&gt;</code>
-          </p>
-        </form>
+          <p id="status" class="status-line" aria-live="polite"></p>
 
-        <pre id="log" class="log" aria-live="polite"></pre>
-
-        <div id="result" class="result" hidden>
-          <div class="ok">identity created</div>
-          <p class="muted">Save this token. The CLI needs it once:</p>
-          <div class="token-row">
-            <code id="token"></code>
-            <button type="button" id="copyBtn">copy</button>
-          </div>
-          <p class="muted">Then in your terminal:</p>
-          <pre class="cmdline">
-$ aevora
+          <section id="result" class="receipt" hidden>
+            <p class="receipt-head">Identity created</p>
+            <p class="muted">Store this token; the CLI asks for it once per machine.</p>
+            <div class="token-row">
+              <code id="token"></code>
+              <button type="button" id="copyBtn">Copy</button>
+            </div>
+            <p class="muted">Then, in your terminal:</p>
+            <pre class="cmdline">$ aevora
 &gt; /account login <span class="tok">&lt;token&gt;</span></pre>
-        </div>
-      </section>
-    </main>
+          </section>
+        </main>
+      </div>
 
-    <footer class="foot">
-      <span>AEVORA</span>
-      <span class="muted"
-        >prototype front-end — set <code>window.AEVORA_API_BASE</code> and wire
-        <code>/api/signup</code> for real accounts</span
-      >
-    </footer>
+      <footer class="foot">
+        <span>AEVORA — MIT</span>
+        <span class="foot-links">
+          <a href="https://github.com/alviya-fatima/AEVORA">Source</a>
+          <a href="https://github.com/alviya-fatima/AEVORA#readme">Docs</a>
+        </span>
+        <span class="foot-note">Prototype — accounts are not yet server-backed.</span>
+      </footer>
+    </div>
 
     <script src="app.js"></script>
   </body>
