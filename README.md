@@ -110,10 +110,12 @@ sidebar shows the 50 most recent, newest first. On terminals narrower than 80
 columns the sidebar is hidden, and on short terminals the wordmark collapses to a
 compact `◢ AEVORA` line.
 
-Type `/` to open the command palette (live filtering and `Tab` completion).
-`↑`/`↓` browse history, `Esc` clears the line, `Ctrl+C` quits. `Ctrl+X` is a
-leader prefix: `l` switch session, `n` new session, `m` model, `e` editor,
-`s` stash, `k` skills.
+Type `/` to open the inline command palette (live filtering and `Tab`
+completion). Press `Ctrl+P` for the full command menu — `↑`/`↓` to choose,
+`Enter` to apply, `Esc` to close; a small `Ctrl+P  all commands` hint sits at the
+bottom of the screen. `↑`/`↓` browse history, `Esc` clears the line, `Ctrl+C`
+quits. `Ctrl+X` is a leader prefix: `l` switch session, `n` new session, `m`
+model, `e` editor, `s` stash, `k` skills.
 
 | Command | Description |
 | --- | --- |
