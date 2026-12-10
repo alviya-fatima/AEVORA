@@ -146,6 +146,8 @@ export async function startTui(): Promise<number> {
     let activeSession = 0;
     let stash = "";
     let leader = false;
+    let menu = false;
+    let menuSel = 0;
     let notice = "";
     let noticeTone: Tone = "dim";
 
@@ -448,6 +450,32 @@ export async function startTui(): Promise<number> {
       }
       caretRow = inputRow;
       caretCol = left + 5 + shown.length;
+
+      centered(rows - 1, contentL, contentR, "Ctrl+P  all commands", "dim");
+
+      if (menu) {
+        const n = COMMANDS.length;
+        const w = Math.min(contentW - 2, 64);
+        const h = n + 4;
+        const mTop = Math.max(1, Math.min(rows - h - 1, Math.floor((rows - h) / 2)));
+        const mLeft = contentL + Math.floor((contentW - w) / 2);
+        const mRight = mLeft + w - 1;
+        const mBottom = mTop + h - 1;
+        for (let r = mTop; r <= mBottom; r++) {
+          for (let cc = mLeft; cc <= mRight; cc++) put(r, cc, " ", "default");
+        }
+        drawBox(mTop, mLeft, mBottom, mRight, "dim");
+        put(mTop, mLeft + 2, " Commands ", "bold");
+        COMMANDS.forEach((item, i) => {
+          const row = mTop + 2 + i;
+          if (row >= mBottom) return;
+          const sel = i === menuSel;
+          put(row, mLeft + 2, sel ? "❯ " : "  ", sel ? "cyan" : "dim");
+          put(row, mLeft + 4, item.cmd.padEnd(9, " "), sel ? "logo" : "default");
+          put(row, mLeft + 13, item.desc.slice(0, Math.max(0, w - 15)), sel ? "default" : "dim");
+        });
+        centered(mBottom - 1, mLeft, mRight, "↑/↓ select   Enter apply   Esc close", "dim");
+      }
     }
 
     function cellSame(a: Cell | undefined, b: Cell | undefined): boolean {
@@ -496,8 +524,12 @@ export async function startTui(): Promise<number> {
         }
       }
 
-      const cc = Math.min(outCols, Math.max(1, caretCol));
-      out += `\u001b[${caretRow + 1};${cc}H\u001b[?25h\u001b[?7h\u001b[?2026l`;
+      if (menu) {
+        out += "\u001b[?25l\u001b[?7h\u001b[?2026l";
+      } else {
+        const cc = Math.min(outCols, Math.max(1, caretCol));
+        out += `\u001b[${caretRow + 1};${cc}H\u001b[?25h\u001b[?7h\u001b[?2026l`;
+      }
       process.stdout.write(out);
       prevGrid = grid;
     }
@@ -532,6 +564,11 @@ export async function startTui(): Promise<number> {
     }
 
     function up(): void {
+      if (menu) {
+        menuSel = (menuSel - 1 + COMMANDS.length) % COMMANDS.length;
+        render();
+        return;
+      }
       const items = paletteItems();
       if (items.length > 0) {
         paletteSel = (paletteSel - 1 + items.length) % items.length;
@@ -545,6 +582,11 @@ export async function startTui(): Promise<number> {
     }
 
     function down(): void {
+      if (menu) {
+        menuSel = (menuSel + 1) % COMMANDS.length;
+        render();
+        return;
+      }
       const items = paletteItems();
       if (items.length > 0) {
         paletteSel = (paletteSel + 1) % items.length;
@@ -565,6 +607,12 @@ export async function startTui(): Promise<number> {
     }
 
     function handleEsc(): void {
+      if (menu) {
+        menu = false;
+        menuSel = 0;
+        render();
+        return;
+      }
       if (input.length > 0) {
         input = [];
         caret = 0;
@@ -659,6 +707,28 @@ export async function startTui(): Promise<number> {
     function showSkills(): void {
       notice = "Skills: none configured in AEVORA";
       noticeTone = "yellow";
+    }
+
+    function openMenu(): void {
+      menu = true;
+      menuSel = 0;
+      notice = "";
+      render();
+    }
+
+    function applyMenu(): void {
+      const item = COMMANDS[menuSel];
+      menu = false;
+      if (!item) {
+        render();
+        return;
+      }
+      if (item.cmd === "/use" || item.cmd === "/move") {
+        setInput(item.cmd + " ");
+        return;
+      }
+      render();
+      void dispatch(item.cmd);
     }
 
     function openEditor(): void {
@@ -945,6 +1015,10 @@ export async function startTui(): Promise<number> {
     }
 
     function submit(): void {
+      if (menu) {
+        applyMenu();
+        return;
+      }
       const line = input.join("").trim();
       input = [];
       caret = 0;
@@ -1057,6 +1131,21 @@ export async function startTui(): Promise<number> {
           notice = "Ctrl+X …";
           noticeTone = "dim";
           render();
+          continue;
+        }
+        if (c === "\u0010") {
+          buf = buf.slice(1);
+          if (menu) {
+            menu = false;
+            menuSel = 0;
+            render();
+          } else {
+            openMenu();
+          }
+          continue;
+        }
+        if (menu && c !== "\u001b" && c !== "\r" && c !== "\n" && c !== "\u0003") {
+          buf = buf.slice(1);
           continue;
         }
         if (c === "\u001b") {
