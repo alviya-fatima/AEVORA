@@ -55,7 +55,7 @@ The website is HTML/CSS/JS, so **anyone can view the frontend source** — that 
 
 Still required by you (cannot be done in code):
 
-1. Rotate/restrict the old leaked Google API key in Google Cloud Console (it exists in git history until history is scrubbed, and history itself must be rewritten + force-pushed).
+1. Rotate/restrict the old leaked Google API key in Google Cloud Console. It has been removed from the code and scrubbed from git history, but it was public before — treat it as compromised and replace it.
 2. Set `RESEND_API_KEY` and Redis/KV env vars in production.
 3. Add your production domain to Firebase Auth authorized domains.
 
