@@ -1,8 +1,18 @@
 # AEVORA
 
 **AEVORA** is a tiny, **zero-runtime-dependency** terminal harness for running
-declarative command checks and reporting pass/fail. Write your checks in a JSON
-file, run one command, get a clean colored report and a meaningful exit code.
+declarative command checks and reporting pass/fail — plus a local JARVIS-style
+voice/typed assistant that can run commands, manage files, control your system,
+and call an AI brain. Write your checks in a JSON file, run one command, get a
+clean colored report and a meaningful exit code.
+
+**Official website:** https://alviya-fatima.github.io/AEVORA/ —
+[home](https://alviya-fatima.github.io/AEVORA/) ·
+[guide](https://alviya-fatima.github.io/AEVORA/guide.html) ·
+[create identity](https://alviya-fatima.github.io/AEVORA/signup.html)
+(source in [`site/`](site/), deployed by `.github/workflows/pages.yml`). The
+first time you run `aevora` it opens the site automatically; voice needs no
+account.
 
 ```
 $ aevora examples/aevora.json
@@ -50,6 +60,12 @@ aevora --version    # 0.3.0
 aevora              # opens the full-screen TUI
 ```
 
+The installer also prints the official website link. On first launch `aevora`
+opens that site (guide + optional identity) in your browser once, then remembers
+it in `~/.aevora/state.json`. Nothing is required to sign in for — voice and local
+actions work without an account. Reopen the site anytime with `/signup` (or
+`/guide`, `/website`, `/docs`, or say `"guide"`).
+
 > If `aevora` is "not recognized" / "command not found", add npm's global folder
 > to PATH: run `npm prefix -g`, then add `<that path>` (Windows) or
 > `<that path>/bin` (macOS/Linux).
@@ -68,7 +84,7 @@ aevora              # opens the full-screen TUI
 Run `aevora` with no arguments to open a minimal full-screen view: the animated
 `AEVORA` wordmark centered above your JARVIS prompt, a smaller input box ringed by
 an animated blue border, a small green `connected` dot in the top-right corner,
-and a `Previous Sessions` sidebar on the left. The wordmark and the input border
+and a `Chat History` sidebar on the left. The wordmark and the input border
 share the same blue palette (`#1e3a8a` → `#60a5fa` → `#dbeafe`, with a traveling
 `#0f172a` / `#0a0a0a` shadow and a bright shimmer); the green dot is the only
 other color.
@@ -76,11 +92,11 @@ other color.
 ```
                                                                                   • connected
 ┌────────────────────┐
-│ Previous Sessions  │
+│ Chat History       │
 │────────────────────│
-│ • 2026-12-09 22:12 │
-│ • 2026-12-09 18:40 │
-│ • 2026-12-08 09:05 │
+│ • open downloads   │
+│ • fix my wifi      │
+│ • shopping list    │
 │                    │
 │                    │
 │                    │
@@ -105,17 +121,33 @@ other color.
 └────────────────────┘
 ```
 
-Every launch appends a session (with its date) to `~/.aevora/sessions.json`; the
-sidebar shows the 50 most recent, newest first. On terminals narrower than 80
-columns the sidebar is hidden, and on short terminals the wordmark collapses to a
-compact `◢ AEVORA` line.
+### Chat history
+
+Every chat is saved as you go to `~/.aevora/history.json` — user requests,
+assistant replies (typed or spoken), the commands the brain ran and their
+output. A chat is **auto-titled from your first request** (wake word stripped,
+trimmed to a short title) unless you rename it. The sidebar lists saved chats,
+newest first (up to 100). At launch you start in a fresh chat; older chats keep
+their transcript and conversation memory.
+
+- `/history` (or `Ctrl+X h`) opens the chat picker — `↑`/`↓` to select,
+  `Enter` to resume, `Esc` to close. Say "chat history" or "my chats" by voice.
+- Resuming a chat rebuilds the on-screen transcript and restores the recent
+  turns so the AI brain can answer follow-ups in context.
+- `/switch` (`Ctrl+X l`) cycles through saved chats, "resume my last chat"
+  jumps to the most recent one.
+- `/rename <new title>` renames the current chat and stops auto-titling.
+- `/new` (`Ctrl+X n`) starts a fresh chat; the previous one stays in history.
+
+On terminals narrower than 80 columns the sidebar is hidden, and on short
+terminals the wordmark collapses to a compact `◢ AEVORA` line.
 
 Type `/` to open the inline command palette (live filtering and `Tab`
 completion). Press `Ctrl+P` for the full command menu — `↑`/`↓` to choose,
 `Enter` to apply, `Esc` to close; a small `Ctrl+P  all commands` hint sits at the
 bottom of the screen. `↑`/`↓` browse history, `Esc` clears the line, `Ctrl+C`
-quits. `Ctrl+X` is a leader prefix: `l` switch session, `n` new session, `m`
-model, `e` editor, `s` stash, `k` skills, `v` voice.
+quits. `Ctrl+X` is a leader prefix: `l` switch chat, `h` history, `n` new chat,
+`m` model, `e` editor, `s` stash, `k` skills, `v` voice.
 
 | Command | Description |
 | --- | --- |
@@ -123,17 +155,19 @@ model, `e` editor, `s` stash, `k` skills, `v` voice.
 | `/list [config]` | List checks without running |
 | `/use <config>` | Use a config for the rest of the session |
 | `/init [file]` | Create a starter `aevora.json` |
-| `/new` | Start a new session (`Ctrl+X n`) |
-| `/switch` | Cycle the active session in history (`Ctrl+X l`) |
-| `/model` | Switch model — placeholder, none configured (`Ctrl+X m`) |
+| `/new` | Start a new chat (`Ctrl+X n`) |
+| `/history` | Browse & resume older chats with a picker (`Ctrl+X h`) |
+| `/switch` | Cycle through saved chats (`Ctrl+X l`) |
+| `/rename <title>` | Rename the current chat |
+| `/model` | Show the active AI brain (Grok CLI / Codex CLI / API) (`Ctrl+X m`) |
 | `/editor` | Open the session config in `$EDITOR` (`Ctrl+X e`) |
 | `/stash` | Stash / restore the current prompt (`Ctrl+X s`) |
 | `/skills` | List skills — placeholder (`Ctrl+X k`) |
 | `/voice` | Toggle voice: speak to AEVORA and hear replies (`Ctrl+X v`) |
 | `/say <text>` | Speak text aloud with the local JARVIS voice |
-| `/move <dir>` | Move to another project dir and record a session |
-| `/account` | Account status; also `login <token>`, `logout`, `signup`, `sync` |
-| `/signup` | Open the AEVORA signup page in your browser |
+| `/move <dir>` | Move to another project dir and record it on the chat |
+| `/account` | Account status (optional); also `login <key>`, `logout`, `signup`, `sync` |
+| `/signup` | Open the official website (guide + signup); aliases `/guide`, `/website`, `/docs` |
 | `/version` | Show version |
 | `/clear` | Clear the activity log |
 | `/help` | Show commands |
@@ -141,41 +175,105 @@ model, `e` editor, `s` stash, `k` skills, `v` voice.
 
 ### Account & first run
 
-The first time you launch the TUI without a connected account, AEVORA opens the
-AEVORA signup page in the browser so you can create an account. By default it
-points at the project's static signup site,
-[alviya-fatima.github.io/AEVORA](https://alviya-fatima.github.io/AEVORA/)
-(source in [`site/`](site/), deployed to GitHub Pages by
-`.github/workflows/pages.yml`). Set `AEVORA_SIGNUP_URL` to use a different hosted
-page (PowerShell:
-`$env:AEVORA_SIGNUP_URL = "https://your-domain.xyz/signup"`). After signing up,
-connect the CLI by pasting the account token shown on the site:
+The first time you launch the TUI, AEVORA opens the official website
+[alviya-fatima.github.io/AEVORA](https://alviya-fatima.github.io/AEVORA/) in your
+browser once — the home page, [guide](https://alviya-fatima.github.io/AEVORA/guide.html)
+and optional [identity page](https://alviya-fatima.github.io/AEVORA/signup.html).
+It records this in `~/.aevora/state.json` so the browser only opens once, and
+shows a welcome notice. **No account is required:** voice, local actions, the AI
+brain and checks all work without signing in, and there is no "sign in to use
+voice" gate.
+
+Reopen the site any time with `/signup`, `/guide`, `/website` or `/docs`, or just
+say `"guide"` in voice mode. Set `AEVORA_SITE_URL` (or the older
+`AEVORA_SIGNUP_URL`) to point at a different page (PowerShell:
+`$env:AEVORA_SITE_URL = "https://your-domain.xyz/"`).
+
+An identity is optional. Create a login key in your AEVORA account on the
+official website (sign in, then create your terminal login key — keys start
+with `aev_live_`, are shown once, and are stored only as hashes), and connect
+the CLI by pasting it:
 
 ```
-/account login <token>
+/account login <key>
 ```
 
-The token is saved to `~/.aevora/account.json`, while `~/.aevora/state.json`
-remembers that onboarding was shown so the browser only opens once. Use
-`/account status`, `/account logout`, and `/account signup` to manage the
-connection. Cross-device sync of sessions, configs, prompts, and settings is wired
-through `/account sync` and will talk to the hosted API once `AEVORA_API_URL` is
-configured.
+When `AEVORA_API_URL` is set (e.g. to your deployed AEVORA website), the key is
+validated against `POST /api/keys/verify` before it is saved, and your account
+email is stored with it. Without `AEVORA_API_URL` the key is saved locally to
+`~/.aevora/account.json` without validation. Use `/account status`,
+`/account logout`, and `/account signup` to manage the connection. Cross-device
+sync of chats, configs, prompts, and settings is not available yet (`/account
+sync` reports so; account keys and status already use `AEVORA_API_URL`).
+
+### Official website (`site/`)
+
+A static, dependency-free site deployed to GitHub Pages by
+`.github/workflows/pages.yml` on pushes touching `site/**`:
+
+- [`site/index.html`](site/index.html) — home: features, install, quick start, brains, FAQ
+- [`site/guide.html`](site/guide.html) — full guide: voice, actions, brains, safety, commands, checks, troubleshooting
+- [`site/signup.html`](site/signup.html) — optional identity creation (`site/app.js`)
+- [`site/styles.css`](site/styles.css), [`site/site.js`](site/site.js) — shared styles and copy buttons
 
 ### Voice (JARVIS)
 
-Once an account is connected, press `Ctrl+X v` (or run `/voice`) to talk to
-AEVORA. Speech-to-text uses the built-in Windows `System.Speech` recognizer
-(nothing to install); the top bar shows `◉ listening` while the mic is open.
-AEVORA answers out loud with the local text-to-speech voice and keeps listening,
-so you can hold a conversation. Try "hello", "run the checks", "list checks",
-"new session", "switch session", "open the editor", "stash the prompt", "skills",
-"what time is it", "help", or "stand by".
+Press `Ctrl+X v` (or run `/voice`) to talk to AEVORA — no account needed.
+Speech-to-text uses the built-in Windows `System.Speech` recognizer (nothing to
+install) and stays open in the background; the top bar shows `◉ listening`,
+`◉ working`, or `◉ speaking`. AEVORA answers out loud with the local
+text-to-speech voice, then keeps listening, so you can hold a conversation.
+
+Just speak (or type) naturally — the same assistant handles both:
+
+- **Instant local actions** (no AI needed, work offline): `what time is it`,
+  `what's the date`, `what's 18% of 250`, `weather in London`, `copy this to the
+  clipboard`, `open downloads`, `open notepad`, `open youtube`, `open
+  github.com`, `list files in documents`, `search for report.pdf in documents`,
+  `read file notes.txt`, `create folder invoices on desktop`, `create file
+  todo.txt`, `write buy milk to todo.txt`, `append more text to todo.txt`,
+  `delete old.txt` (asks first), `search the web for node release notes`,
+  `what's my battery`, `my ip`, `disk space`, `who am i`, `take a screenshot`,
+  `volume up`, `lock the computer`, `sleep`, `restart`, `shut down`,
+  `set a timer for 5 minutes`, `remind me in 10 minutes to stretch`.
+- **Shell**: `run git status`, `npm test`, or any raw command like
+  `Get-Process | Sort-Object CPU -Descending | Select-Object -First 5`.
+- **Everything else** goes to an AI **brain** that reads the machine, runs
+  commands step by step, and answers — e.g. "how much free space is on my C
+  drive", "find the largest files in Downloads", "summarize package.json",
+  "install ripgrep with winget", or any general question.
+- **Your TUI**: "run the checks", "list checks", "new chat", "switch chat",
+  "chat history", "rename this chat to …", "open the editor", "stash the
+  prompt", "model", "help", "voice off", "stand by", or slash commands like
+  `/run`, `/list`, `/history`, `/model`.
+- **Dangerous actions ask first**: AEVORA repeats what a risky command will do
+  and waits for `confirm` or `cancel`. Disk wipes and deleting system or profile
+  roots are always blocked.
+
+The activity log below the input box shows every typed/spoken request, the shell
+commands that ran, and their output. Replies are spoken only while voice is on
+(task results and timers still chime in).
+
+**Choosing a brain** — `/model` (or saying "brain status") shows which one is
+active. Auto-detection order:
+
+1. **API** — any OpenAI-compatible endpoint: set `AEVORA_LLM_API_KEY` (plus
+   optional `AEVORA_LLM_URL`, `AEVORA_LLM_MODEL`), or one of `OPENAI_API_KEY`,
+   `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`.
+2. **Grok CLI** — the `grok` command on `PATH` or in `~/.grok/bin` (headless
+   `grok -p`).
+3. **Codex CLI** — the `codex` command on `PATH` (read-only sandbox, prompt via
+   stdin).
+
+Force one with `AEVORA_BRAIN=api|grok|codex`, or turn the brain off with
+`AEVORA_BRAIN=off` (local actions still work). Override binaries with
+`GROK_PATH` / `CODEX_PATH`.
 
 Use `/say <text>` to make AEVORA speak anything on demand. Voice input requires
-Windows; on macOS and Linux `/say` still works through `say` / `spd-say`. Speech
-recognition needs a microphone and microphone access enabled in Windows privacy
-settings — if the mic is blocked the TUI reports the error and turns voice off.
+Windows; on macOS and Linux `/say` still works through `say` / `spd-say`, typing
+still reaches the assistant, and only the mic is missing. Speech recognition
+needs a microphone and microphone access enabled in Windows privacy settings —
+if the mic is blocked the TUI reports the error and turns voice off.
 
 `aevora -i` (or `--interactive`) forces the TUI. When stdin is piped (not a
 terminal) `aevora -i` falls back to a minimal line prompt, and `aevora --mini`
