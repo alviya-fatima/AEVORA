@@ -19,6 +19,16 @@ import {
 } from "../dist/actions.js";
 import { parseBrainStep, buildBrainPrompt, resolveBrain } from "../dist/brain.js";
 import { Assistant, composeLocalReply } from "../dist/assistant.js";
+import {
+  DEFAULT_VOICE_STYLE,
+  normalizeVoiceStyle,
+  elevenLabsApiKey,
+  voiceProfile,
+  voiceStatus,
+  buildElevenLabsRequest,
+  pcmToWav,
+  synthesizeElevenLabs,
+} from "../dist/voice.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -405,4 +415,141 @@ test("Assistant strips the wake word before routing", async () => {
   const cwd = tempDir();
   const assistant = new Assistant(null, { getCwd: () => cwd });
   assert.equal(await assistant.handle("Aevora, what is 3 * 3"), "3 * 3 is 9.");
+});
+
+test("normalizeVoiceStyle accepts male/female aliases", () => {
+  assert.equal(normalizeVoiceStyle("female"), "female");
+  assert.equal(normalizeVoiceStyle(" F "), "female");
+  assert.equal(normalizeVoiceStyle("Woman"), "female");
+  assert.equal(normalizeVoiceStyle("male"), "male");
+  assert.equal(normalizeVoiceStyle("M"), "male");
+  assert.equal(normalizeVoiceStyle("man"), "male");
+  assert.equal(normalizeVoiceStyle("robot"), null);
+  assert.equal(normalizeVoiceStyle(undefined), null);
+  assert.equal(normalizeVoiceStyle(42), null);
+  assert.equal(DEFAULT_VOICE_STYLE, "female");
+});
+
+test("voice profiles map styles to ElevenLabs voices and env overrides", () => {
+  const female = voiceProfile("female", {});
+  assert.equal(female.voiceId, "EXAVITQu4vr4xnSDxMaL");
+  assert.equal(female.voiceName, "Sarah");
+  assert.equal(female.modelId, "eleven_flash_v2_5");
+  assert.equal(female.outputFormat, "pcm_24000");
+  assert.equal(female.sampleRate, 24000);
+
+  const male = voiceProfile("male", {});
+  assert.equal(male.voiceId, "JBFqnCBsd6RMkjVDRZzb");
+  assert.equal(male.voiceName, "George");
+
+  const custom = voiceProfile("male", { ELEVENLABS_VOICE_ID: "voice_custom", ELEVENLABS_MODEL: "eleven_multilingual_v2" });
+  assert.equal(custom.voiceId, "voice_custom");
+  assert.equal(custom.voiceName, "Custom");
+  assert.equal(custom.modelId, "eleven_multilingual_v2");
+
+  assert.equal(elevenLabsApiKey({}), "");
+  assert.equal(elevenLabsApiKey({ ELEVEN_API_KEY: "legacy" }), "legacy");
+  assert.equal(elevenLabsApiKey({ ELEVENLABS_API_KEY: "primary", ELEVEN_API_KEY: "legacy" }), "primary");
+
+  const fallback = voiceStatus("female", {});
+  assert.equal(fallback.provider, "system");
+  assert.match(fallback.label, /system female voice/);
+
+  const remote = voiceStatus("male", { ELEVENLABS_API_KEY: "k" });
+  assert.equal(remote.provider, "elevenlabs");
+  assert.match(remote.label, /ElevenLabs George \(male\)/);
+});
+
+test("buildElevenLabsRequest targets the style voice with PCM output", () => {
+  const profile = voiceProfile("female", {});
+  const req = buildElevenLabsRequest("Hello there", profile, "secret-key");
+  assert.equal(
+    req.url,
+    "https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL?output_format=pcm_24000",
+  );
+  assert.equal(req.headers["xi-api-key"], "secret-key");
+  assert.equal(req.headers["Content-Type"], "application/json");
+  const body = JSON.parse(req.body);
+  assert.equal(body.text, "Hello there");
+  assert.equal(body.model_id, "eleven_flash_v2_5");
+  assert.ok(body.voice_settings && typeof body.voice_settings.stability === "number");
+});
+
+test("pcmToWav wraps 16-bit mono PCM in a valid RIFF header", () => {
+  const pcm = Buffer.from([0x01, 0x02, 0x03, 0x04, 0x05]);
+  const wav = pcmToWav(pcm, 24000);
+  assert.equal(wav.toString("ascii", 0, 4), "RIFF");
+  assert.equal(wav.toString("ascii", 8, 12), "WAVE");
+  assert.equal(wav.toString("ascii", 12, 16), "fmt ");
+  assert.equal(wav.readUInt16LE(20), 1, "PCM format");
+  assert.equal(wav.readUInt16LE(22), 1, "mono");
+  assert.equal(wav.readUInt32LE(24), 24000);
+  assert.equal(wav.readUInt16LE(34), 16);
+  assert.equal(wav.toString("ascii", 36, 40), "data");
+  assert.equal(wav.readUInt32LE(40), pcm.length);
+  assert.equal(wav.readUInt32LE(4), 36 + pcm.length + 1, "odd data gets a pad byte");
+  assert.ok(wav.subarray(44, 44 + pcm.length).equals(pcm));
+  assert.equal(wav.length, 44 + pcm.length + 1);
+});
+
+test("synthesizeElevenLabs posts text and returns a WAV buffer", async () => {
+  const pcm = Buffer.from([0, 0, 1, 0, 2, 0, 3, 0]);
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    return {
+      ok: true,
+      status: 200,
+      async arrayBuffer() {
+        return pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength);
+      },
+      async text() {
+        return "";
+      },
+    };
+  };
+  const wav = await synthesizeElevenLabs("Hi AEVORA", "male", {
+    env: { ELEVENLABS_API_KEY: "test-key" },
+    fetchImpl,
+  });
+  assert.equal(wav.toString("ascii", 0, 4), "RIFF");
+  assert.equal(wav.readUInt32LE(40), pcm.length);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /JBFqnCBsd6RMkjVDRZzb\?output_format=pcm_24000$/);
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.headers["xi-api-key"], "test-key");
+  assert.equal(JSON.parse(calls[0].init.body).text, "Hi AEVORA");
+});
+
+test("synthesizeElevenLabs surfaces missing key and HTTP failures", async () => {
+  await assert.rejects(
+    () => synthesizeElevenLabs("hello", "female", { env: {}, fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(0), text: async () => "" }) }),
+    /ELEVENLABS_API_KEY/,
+  );
+  await assert.rejects(
+    () =>
+      synthesizeElevenLabs("hello", "female", {
+        env: { ELEVENLABS_API_KEY: "bad" },
+        fetchImpl: async () => ({ ok: false, status: 401, arrayBuffer: async () => new ArrayBuffer(0), text: async () => "invalid api key" }),
+      }),
+    /HTTP 401/,
+  );
+  await assert.rejects(
+    () =>
+      synthesizeElevenLabs("hello", "female", {
+        env: { ELEVENLABS_API_KEY: "k" },
+        fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(0), text: async () => "" }),
+      }),
+    /empty audio/,
+  );
+  await assert.rejects(
+    () =>
+      synthesizeElevenLabs("hello", "female", {
+        env: { ELEVENLABS_API_KEY: "k" },
+        fetchImpl: async () => {
+          throw new Error("offline");
+        },
+      }),
+    /offline/,
+  );
 });

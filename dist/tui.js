@@ -6,7 +6,7 @@ import { VERSION, parseArgs } from "./cli.js";
 import { loadConfig, ConfigError } from "./config.js";
 import { runTasks } from "./runner.js";
 import { createTheme, shouldUseColor, formatDuration } from "./util.js";
-import { startVoiceListener, speak, stopSpeaking, stopVoice, voiceSupported } from "./voice.js";
+import { DEFAULT_VOICE_STYLE, normalizeVoiceStyle, startVoiceListener, speak, stopSpeaking, stopVoice, voiceStatus, voiceSupported, } from "./voice.js";
 import { Assistant } from "./assistant.js";
 import { resolveBrain } from "./brain.js";
 import { knownFolder, summarizeOutput } from "./actions.js";
@@ -45,8 +45,9 @@ const COMMANDS = [
     { cmd: "/editor", desc: "Open config in $EDITOR  (ctrl+x e)" },
     { cmd: "/stash", desc: "Stash / restore prompt  (ctrl+x s)" },
     { cmd: "/skills", desc: "List skills  (ctrl+x k)" },
-    { cmd: "/voice", desc: "Toggle JARVIS voice mode  (ctrl+x v)" },
+    { cmd: "/voice", desc: "Voice mode on/off · /voice male|female" },
     { cmd: "/say", desc: "Speak text aloud (JARVIS voice)" },
+    { cmd: "/customize", desc: "Voice style & customization coming soon" },
     { cmd: "/move", desc: "Move to another project dir" },
     { cmd: "/account", desc: "Account status / login / logout (optional)" },
     { cmd: "/signup", desc: "Open official website (guide + signup)" },
@@ -133,6 +134,8 @@ export async function startTui() {
         let historySaveChain = Promise.resolve();
         let pendingChat = null;
         let account = null;
+        let uiState = {};
+        let voiceStyle = DEFAULT_VOICE_STYLE;
         let stash = "";
         let leader = false;
         let menu = false;
@@ -793,6 +796,7 @@ export async function startTui() {
                 say(`  ${c.cmd.padEnd(10)} ${c.desc}`, "default");
             say("Leader: Ctrl+X then l=switch h=history n=new m=model e=editor s=stash k=skills v=voice", "dim");
             say("Chats: saved & auto-titled from your first request — /history or Ctrl+X h to browse & resume, /rename <title>", "dim");
+            say("Voice style: /voice female | /voice male · /customize · ElevenLabs via ELEVENLABS_API_KEY (falls back to system speech)", "dim");
             say(`Official website & guide: ${SITE_LABEL} — say "guide" or run /signup to open it`, "dim");
             say("Flags: --bail --filter <re> --concurrency <n> --timeout <ms>", "dim");
             say("Voice / assistant: just ask naturally, typed or spoken. Examples:", "bold");
@@ -977,9 +981,47 @@ export async function startTui() {
                 noticeTone = "yellow";
                 return;
             }
-            speak(value);
-            notice = "Speaking…";
+            void speak(value, voiceStyle);
+            notice = `Speaking… (${voiceStyle} voice)`;
             noticeTone = "dim";
+        }
+        function customizeSummary() {
+            const status = voiceStatus(voiceStyle);
+            const provider = status.provider === "elevenlabs" ? `ElevenLabs ${status.voiceName}` : "system speech";
+            return `Voice: ${voiceStyle} · ${provider} · MORE CUSTOMIZATION COMING SOON`;
+        }
+        function showCustomize() {
+            const status = voiceStatus(voiceStyle);
+            const provider = status.provider === "elevenlabs" ? `ElevenLabs · ${status.voiceName}` : "system speech";
+            say("Customization", "bold");
+            say(`  Voice: ${voiceStyle} · ${provider}`, "default");
+            if (status.provider !== "elevenlabs")
+                say("  Set ELEVENLABS_API_KEY for ElevenLabs", "dim");
+            say("  /voice toggles · /voice male|female switches", "dim");
+            say("  Preview: /say Hello, I am AEVORA.", "dim");
+            say("  MORE CUSTOMIZATION COMING SOON", "yellow");
+            notice = customizeSummary();
+            noticeTone = "green";
+        }
+        async function doVoice(args) {
+            const arg = (args[0] ?? "").trim();
+            if (!arg) {
+                toggleVoice();
+                return voiceEnabled ? "Voice on." : "Voice off.";
+            }
+            const style = normalizeVoiceStyle(arg);
+            if (!style) {
+                notice = "usage: /voice [female|male] — toggle voice mode, or pick a voice style";
+                noticeTone = "yellow";
+                return "Say /voice female or /voice male to pick a voice style.";
+            }
+            await setVoiceStyle(style);
+            const status = voiceStatus(style);
+            const provider = status.provider === "elevenlabs" ? `ElevenLabs ${status.voiceName}` : "system speech";
+            notice = `Voice style: ${style} (${provider})`;
+            noticeTone = "green";
+            say("MORE CUSTOMIZATION COMING SOON — /customize", "yellow");
+            return `Voice style set to ${style} (${provider}). Use /say Hello to preview. More customization is coming soon.`;
         }
         function toggleVoice() {
             if (voiceEnabled) {
@@ -1041,7 +1083,7 @@ export async function startTui() {
             notice = "";
             render();
             try {
-                await speak(clean);
+                await speak(clean, voiceStyle);
             }
             finally {
                 speaking = false;
@@ -1212,9 +1254,16 @@ export async function startTui() {
                 case "move":
                 case "cd":
                     return doMove(rest.length > 0 ? (resolveDirWord(rest.join(" ")) ?? rest[0]) : undefined);
-                case "voice":
-                    toggleVoice();
-                    return voiceEnabled ? "Voice on." : "Voice off.";
+                case "voice": {
+                    const reply = await doVoice(rest);
+                    render();
+                    return reply;
+                }
+                case "customize":
+                case "customization":
+                    showCustomize();
+                    render();
+                    return notice;
                 case "help":
                 case "?":
                     pushHelp();
@@ -1289,6 +1338,23 @@ export async function startTui() {
                     return voiceEnabled ? "Listening." : notice;
                 }
                 return "Voice is already on.";
+            }
+            const stylePhrase = lower.match(/^(?:voice\s+(?:style\s+)?|use\s+(?:a\s+|the\s+)?|switch\s+to\s+(?:a\s+|the\s+)?|change\s+to\s+(?:a\s+|the\s+)?|set\s+(?:the\s+)?voice\s+to\s+|give\s+me\s+(?:a\s+)?|talk\s+(?:in|with)\s+(?:a\s+)?)(female|male)(?:\s+voice)?(?:\s+please)?$/);
+            if (stylePhrase) {
+                const style = stylePhrase[1];
+                await setVoiceStyle(style);
+                const status = voiceStatus(style);
+                const provider = status.provider === "elevenlabs" ? `ElevenLabs ${status.voiceName}` : "system speech";
+                notice = `Voice style: ${style} (${provider})`;
+                noticeTone = "green";
+                say("MORE CUSTOMIZATION COMING SOON — /customize", "yellow");
+                render();
+                return `Switched to my ${style} voice (${provider}). More customization is coming soon.`;
+            }
+            if (/^(?:customize|customization|voice options?|voice styles?|what voices|what can i customize|voice settings?)$/.test(lower)) {
+                showCustomize();
+                render();
+                return customizeSummary();
             }
             if (/^(?:be quiet|silence|stop talking|shut up|quiet)$/.test(lower)) {
                 stopSpeaking();
@@ -1741,8 +1807,14 @@ export async function startTui() {
                 case "skills":
                     showSkills();
                     break;
-                case "voice":
-                    void toggleVoice();
+                case "voice": {
+                    const reply = await doVoice(rest);
+                    say(reply, noticeTone === "yellow" ? "yellow" : noticeTone === "green" ? "green" : "dim");
+                    break;
+                }
+                case "customize":
+                case "customization":
+                    showCustomize();
                     break;
                 case "say":
                     doSay(rest.join(" "));
@@ -2086,24 +2158,46 @@ export async function startTui() {
                 /* best effort */
             }
         }
-        async function loadOnboarded() {
+        async function readUiState() {
             try {
                 const raw = await readFile(stateFile(), "utf8");
                 const p = JSON.parse(raw);
-                return Boolean(p && p.onboarded);
+                if (!p || typeof p !== "object")
+                    return {};
+                const next = {};
+                if ("onboarded" in p)
+                    next.onboarded = Boolean(p.onboarded);
+                const style = normalizeVoiceStyle(p.voiceStyle);
+                if (style)
+                    next.voiceStyle = style;
+                return next;
             }
             catch {
-                return false;
+                return {};
             }
         }
-        async function markOnboarded() {
+        async function writeUiState() {
             try {
                 await mkdir(join(homedir(), ".aevora"), { recursive: true });
-                await writeFile(stateFile(), JSON.stringify({ onboarded: true }, null, 2));
+                await writeFile(stateFile(), JSON.stringify(uiState, null, 2));
             }
             catch {
                 /* best effort */
             }
+        }
+        async function loadUiState() {
+            uiState = await readUiState();
+            if (uiState.voiceStyle)
+                voiceStyle = uiState.voiceStyle;
+        }
+        async function setVoiceStyle(style) {
+            voiceStyle = style;
+            uiState = { ...uiState, voiceStyle: style };
+            await writeUiState();
+        }
+        async function markOnboarded() {
+            uiState = { ...uiState, onboarded: true };
+            await writeUiState();
         }
         function signupUrl() {
             const raw = process.env.AEVORA_SITE_URL || process.env.AEVORA_SIGNUP_URL || DEFAULT_SITE_URL;
@@ -2276,7 +2370,7 @@ export async function startTui() {
             await loadAccount();
             if (account)
                 return;
-            const onboarded = await loadOnboarded();
+            const onboarded = Boolean(uiState.onboarded);
             if (!onboarded) {
                 const url = signupUrl();
                 if (url) {
@@ -2295,11 +2389,13 @@ export async function startTui() {
             noticeTone = "dim";
         }
         async function loadInitial() {
+            await loadUiState();
             await loadHistory();
             if (historyState.chats.length > 0) {
                 const n = historyState.chats.length;
                 say(`${n} saved chat${n === 1 ? "" : "s"} — /history or Ctrl+X h to browse & resume`, "dim");
             }
+            say(customizeSummary(), "dim");
             await initAccount();
             try {
                 const cfg = await loadConfig("aevora.json");

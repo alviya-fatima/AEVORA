@@ -163,8 +163,9 @@ quits. `Ctrl+X` is a leader prefix: `l` switch chat, `h` history, `n` new chat,
 | `/editor` | Open the session config in `$EDITOR` (`Ctrl+X e`) |
 | `/stash` | Stash / restore the current prompt (`Ctrl+X s`) |
 | `/skills` | List skills — placeholder (`Ctrl+X k`) |
-| `/voice` | Toggle voice: speak to AEVORA and hear replies (`Ctrl+X v`) |
-| `/say <text>` | Speak text aloud with the local JARVIS voice |
+| `/voice` | Toggle voice: speak to AEVORA and hear replies (`Ctrl+X v`); `/voice female` / `/voice male` picks the voice style |
+| `/say <text>` | Speak text aloud with the JARVIS voice |
+| `/customize` | Show the current voice style, provider, and what customization is coming soon |
 | `/move <dir>` | Move to another project dir and record it on the chat |
 | `/account` | Account status (optional); also `login <key>`, `logout`, `signup`, `sync` |
 | `/signup` | Open the official website (guide + signup); aliases `/guide`, `/website`, `/docs` |
@@ -221,8 +222,18 @@ A static, dependency-free site deployed to GitHub Pages by
 Press `Ctrl+X v` (or run `/voice`) to talk to AEVORA — no account needed.
 Speech-to-text uses the built-in Windows `System.Speech` recognizer (nothing to
 install) and stays open in the background; the top bar shows `◉ listening`,
-`◉ working`, or `◉ speaking`. AEVORA answers out loud with the local
-text-to-speech voice, then keeps listening, so you can hold a conversation.
+`◉ working`, or `◉ speaking`. AEVORA answers out loud, then keeps listening, so
+you can hold a conversation.
+
+**Voice (ElevenLabs + style).** Replies are spoken with ElevenLabs when
+`ELEVENLABS_API_KEY` (or `ELEVEN_API_KEY`) is set, and fall back to the local
+Windows speech voice otherwise (or if the request fails). Pick a style with
+`/voice female` (Sarah) or `/voice male` (George) — or just say *"use a male
+voice"* / *"switch to a female voice"*. The choice is remembered in
+`~/.aevora/state.json`. Optional overrides: `ELEVENLABS_VOICE_ID` and
+`ELEVENLABS_MODEL` (default `eleven_flash_v2_5`). Run `/customize` to see the
+active voice and provider — themes, wake words and more vocal styles are
+**coming soon**.
 
 Just speak (or type) naturally — the same assistant handles both:
 

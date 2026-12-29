@@ -202,6 +202,14 @@ aevora              # opens the full-screen TUI</code></pre>
                     <td>Toggle voice on or off</td>
                   </tr>
                   <tr>
+                    <td><code>/voice female</code> · <code>/voice male</code> · <code>use a male voice</code></td>
+                    <td>Pick the spoken voice style (saved in <code>~/.aevora/state.json</code>)</td>
+                  </tr>
+                  <tr>
+                    <td><code>/customize</code> · <code>customize</code></td>
+                    <td>Show voice style, provider, and customization coming soon</td>
+                  </tr>
+                  <tr>
                     <td><code>hey aevora, open downloads</code></td>
                     <td>Wake-word prefix is stripped; the rest is handled normally</td>
                   </tr>
@@ -224,6 +232,18 @@ aevora              # opens the full-screen TUI</code></pre>
                 </tbody>
               </table>
             </div>
+
+            <p class="mini">
+              <strong>ElevenLabs voices.</strong> Set <code>ELEVENLABS_API_KEY</code> (or
+              <code>ELEVEN_API_KEY</code>) to speak with ElevenLabs
+              (<code>eleven_flash_v2_5</code>); without a key — or if the request fails —
+              AEVORA falls back to the system voice. <code>/voice female</code> uses
+              Sarah, <code>/voice male</code> uses George; override with
+              <code>ELEVENLABS_VOICE_ID</code> / <code>ELEVENLABS_MODEL</code>. Preview
+              with <code>/say Hello</code> and run <code>/customize</code> for the
+              current style. Themes, wake words and more vocal styles are
+              <strong>coming soon</strong>.
+            </p>
 
             <p class="mini">
               <strong>Platforms.</strong> Speech recognition uses the built-in Windows
@@ -439,8 +459,9 @@ aevora</code></pre>
                   <tr><td><code>/editor</code></td><td>Open session config in <code>$EDITOR</code> (<code>Ctrl+X e</code>)</td></tr>
                   <tr><td><code>/stash</code></td><td>Stash / restore the current prompt (<code>Ctrl+X s</code>)</td></tr>
                   <tr><td><code>/skills</code></td><td>List skills — placeholder (<code>Ctrl+X k</code>)</td></tr>
-                  <tr><td><code>/voice</code></td><td>Toggle voice mode (<code>Ctrl+X v</code>)</td></tr>
+                  <tr><td><code>/voice</code></td><td>Toggle voice mode (<code>Ctrl+X v</code>); <code>/voice female</code> or <code>/voice male</code> picks the voice style</td></tr>
                   <tr><td><code>/say &lt;text&gt;</code></td><td>Speak text aloud</td></tr>
+                  <tr><td><code>/customize</code></td><td>Voice style, provider and customization coming soon</td></tr>
                   <tr><td><code>/move &lt;dir&gt;</code></td><td>Move to another project dir</td></tr>
                   <tr><td><code>/account</code></td><td>Account status; also <code>login &lt;key&gt;</code>, <code>logout</code>, <code>signup</code>, <code>sync</code> (optional)</td></tr>
                   <tr><td><code>/signup</code></td><td>Open the official website (guide + signup)</td></tr>
@@ -462,7 +483,7 @@ aevora</code></pre>
               You can also say most of these in plain English: "run the checks", "list
               checks", "new chat", "switch chat", "chat history", "resume my last chat",
               "rename this chat to …", "brain", "open editor", "stash prompt", "skills",
-              "clear the log", "help", "voice off", "quit".
+              "clear the log", "help", "voice off", "use a male voice", "customize", "quit".
             </p>
           </section>
 
