@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Snapshot copies kept for reference; not part of the active app.
+    "src/**/*.backup.tsx",
+    "src/**/*.before-*.tsx",
   ]),
 ]);
 

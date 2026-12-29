@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import {
@@ -8,13 +8,25 @@ import {
   fetchSignInMethodsForEmail,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  linkWithCredential,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { requestWelcomeEmail } from "@/lib/client-api";
 
 type AuthPanelProps = {
   onSuccess?: () => void;
 };
+
+type AuthErrorInfo = {
+  code?: string;
+  message?: string;
+  customData?: { email?: string };
+};
+
+function authErrorInfo(error: unknown): AuthErrorInfo {
+  return error && typeof error === "object"
+    ? (error as AuthErrorInfo)
+    : {};
+}
 
 export default function AuthPanel({ onSuccess }: AuthPanelProps) {
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -26,8 +38,6 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
   async function handleProvider(
     provider: GoogleAuthProvider | GithubAuthProvider
   ) {
-    console.log("AEVORA DEBUG: Social login started");
-
     try {
       setLoading(true);
       setMessage("");
@@ -39,15 +49,14 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
         return;
       }
 
-      console.log("AEVORA DEBUG: Social login SUCCESS");
-      console.log("AEVORA DEBUG: User:", result.user.email);
-
+      void requestWelcomeEmail(provider.providerId);
       onSuccess?.();
-    } catch (error: any) {
-      console.error("AEVORA DEBUG: Social authentication failed", error);
+    } catch (error: unknown) {
+      const info = authErrorInfo(error);
+      console.error("AEVORA: Social authentication failed", error);
 
-      if (error?.code === "auth/account-exists-with-different-credential") {
-        const existingEmail = error?.customData?.email;
+      if (info.code === "auth/account-exists-with-different-credential") {
+        const existingEmail = info.customData?.email;
 
         if (existingEmail) {
           try {
@@ -55,8 +64,8 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
 
             setMessage(
               "This email is already registered with: " +
-              methods.join(", ") +
-              ". Please sign in using that method first."
+                methods.join(", ") +
+                ". Please sign in using that method first."
             );
             return;
           } catch {
@@ -67,18 +76,17 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
       }
 
       setMessage(
-        "GITHUB/FIREBASE ERROR: " +
-        (error?.code || "unknown") +
-        " | " +
-        (error?.message || "Authentication failed.")
+        "AUTHENTICATION ERROR: " +
+          (info.code || "unknown") +
+          " | " +
+          (info.message || "Authentication failed.")
       );
     } finally {
       setLoading(false);
     }
   }
-  async function handleEmail() {
-    console.log("AEVORA DEBUG: Email authentication started");
 
+  async function handleEmail() {
     if (!email || !password) {
       setMessage("ENTER YOUR EMAIL AND PASSWORD");
       return;
@@ -89,98 +97,78 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
       setMessage("");
 
       if (mode === "login") {
-        console.log("AEVORA DEBUG: Email login");
-
-        await signInWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+        await signInWithEmailAndPassword(auth, email, password);
       } else {
-        console.log("AEVORA DEBUG: Email signup");
-
-        await createUserWithEmailAndPassword(
-          auth,
-          email,
-          password
-        );
+        await createUserWithEmailAndPassword(auth, email, password);
       }
 
-      console.log("AEVORA DEBUG: Email authentication SUCCESS");
-      console.log("AEVORA DEBUG: Calling onSuccess()");
-
+      void requestWelcomeEmail("password");
       onSuccess?.();
-    } catch (error: any) {
-      console.error(
-        "AEVORA DEBUG: Email authentication failed",
-        error
-      );
+    } catch (error: unknown) {
+      console.error("AEVORA: Email authentication failed", error);
 
-      setMessage(
-        error?.message ||
-          "Email authentication failed."
-      );
+      setMessage(authErrorInfo(error).message || "Email authentication failed.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="relative w-full overflow-hidden text-white">
+    <div className="relative w-full overflow-hidden text-[#e6eeff]">
 
-      {/* Atmospheric cloud layers */}
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/[0.035] blur-[90px]" />
+      {/* Atmospheric blue layers */}
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-[#3B82F6]/[0.16] blur-[90px]" />
 
-      <div className="pointer-events-none absolute -right-40 top-1/3 h-[260px] w-[260px] rounded-full bg-white/[0.025] blur-[80px]" />
+      <div className="pointer-events-none absolute -right-40 top-1/3 h-[260px] w-[260px] rounded-full bg-[#60A5FA]/[0.10] blur-[80px]" />
 
-      <div className="pointer-events-none absolute -left-40 bottom-0 h-[300px] w-[300px] rounded-full bg-[#A3FF9A]/[0.018] blur-[100px]" />
+      <div className="pointer-events-none absolute -left-40 bottom-0 h-[300px] w-[300px] rounded-full bg-[#1D4ED8]/[0.18] blur-[100px]" />
 
       {/* Soft orbital ring */}
-      <div className="pointer-events-none absolute left-1/2 top-[115px] h-[210px] w-[210px] -translate-x-1/2 rounded-full border border-white/[0.035]" />
+      <div className="pointer-events-none absolute left-1/2 top-[115px] h-[210px] w-[210px] -translate-x-1/2 rounded-full border border-[#60A5FA]/[0.18]" />
 
-      <div className="pointer-events-none absolute left-1/2 top-[132px] h-[176px] w-[176px] -translate-x-1/2 rounded-full border border-white/[0.025]" />
+      <div className="pointer-events-none absolute left-1/2 top-[132px] h-[176px] w-[176px] -translate-x-1/2 rounded-full border border-[#60A5FA]/[0.10]" />
 
       {/* Header */}
       <div className="relative z-10 mb-8 text-center">
 
         <div className="mb-6 flex items-center justify-center gap-3">
-          <span className="h-px w-10 bg-white/[0.08]" />
+          <span className="h-px w-10 bg-[#60A5FA]/25" />
 
-          <span className="text-[8px] tracking-[0.45em] text-white/30">
+          <span className="text-[8px] tracking-[0.45em] text-[#dbeafe]/60">
             AEVORA
           </span>
 
-          <span className="h-px w-10 bg-white/[0.08]" />
+          <span className="h-px w-10 bg-[#60A5FA]/25" />
         </div>
 
         {/* Core */}
         <div className="relative mx-auto mb-7 flex h-14 w-14 items-center justify-center">
 
-          <div className="absolute inset-0 rounded-full border border-white/[0.10]" />
+          <div className="absolute inset-0 rounded-full border border-[#60A5FA]/30" />
 
-          <div className="absolute inset-[7px] rounded-full border border-white/[0.07]" />
+          <div className="absolute inset-[7px] rounded-full border border-[#60A5FA]/20" />
 
-          <div className="absolute inset-[15px] rounded-full bg-white/[0.025] blur-sm" />
+          <div className="absolute inset-[15px] rounded-full bg-[#60A5FA]/10 blur-sm" />
 
-          <div className="relative h-[5px] w-[5px] rounded-full bg-[#A3FF9A] shadow-[0_0_14px_#A3FF9A]" />
+          <div className="relative h-[5px] w-[5px] rounded-full bg-[#60A5FA] shadow-[0_0_14px_#60A5FA]" />
         </div>
 
-        <div className="mb-3 flex items-center justify-center gap-2 text-[9px] tracking-[0.32em] text-[#A3FF9A]/50">
+        <div className="mb-3 flex items-center justify-center gap-2 text-[9px] tracking-[0.32em] text-[#60A5FA]/70">
           <span className="relative flex h-[5px] w-[5px]">
-            <span className="absolute inset-0 animate-ping rounded-full bg-[#A3FF9A]/50" />
-            <span className="relative h-[5px] w-[5px] rounded-full bg-[#A3FF9A] shadow-[0_0_8px_#A3FF9A]" />
+            <span className="absolute inset-0 animate-ping rounded-full bg-[#60A5FA]/50" />
+            <span className="relative h-[5px] w-[5px] rounded-full bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]" />
           </span>
 
           <span>SYSTEM ONLINE</span>
         </div>
 
-        <h2 className="text-[26px] font-extralight tracking-[0.12em] text-white/90">
+        <h2 className="text-[26px] font-extralight tracking-[0.12em] text-[#e6eeff]">
           {mode === "login"
             ? "WELCOME BACK"
             : "BEGIN WITH AEVORA"}
         </h2>
 
-        <p className="mx-auto mt-3 max-w-[260px] text-[10px] leading-5 tracking-[0.05em] text-white/25">
+        <p className="mx-auto mt-3 max-w-[260px] text-[10px] leading-5 tracking-[0.05em] text-[#93a4c8]/80">
           {mode === "login"
             ? "Reconnect with your personal intelligence."
             : "Create your personal intelligence space."}
@@ -191,44 +179,34 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
       <div className="relative z-10 space-y-2.5">
 
         <button
-          onClick={() =>
-            handleProvider(new GoogleAuthProvider())
-          }
+          onClick={() => handleProvider(new GoogleAuthProvider())}
           disabled={loading}
-          className="group relative w-full overflow-hidden rounded-full border border-white/[0.09] bg-white/[0.025] px-5 py-3.5 text-[9px] tracking-[0.18em] text-white/55 backdrop-blur-xl transition-all duration-500 hover:border-white/[0.20] hover:bg-white/[0.045] hover:text-white disabled:opacity-30"
+          className="group relative w-full overflow-hidden rounded-full border border-[#60A5FA]/25 bg-[#60A5FA]/[0.07] px-5 py-3.5 text-[9px] tracking-[0.18em] text-[#dbeafe] backdrop-blur-xl transition-all duration-500 hover:border-[#60A5FA]/60 hover:bg-[#60A5FA]/[0.14] hover:text-white disabled:opacity-30"
         >
-          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.05] to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-[#60A5FA]/[0.14] to-transparent transition-transform duration-700 group-hover:translate-x-full" />
 
-          <span className="relative">
-            CONTINUE WITH GOOGLE
-          </span>
+          <span className="relative">CONTINUE WITH GOOGLE</span>
         </button>
 
         <button
-          onClick={() =>
-            handleProvider(new GithubAuthProvider())
-          }
+          onClick={() => handleProvider(new GithubAuthProvider())}
           disabled={loading}
-          className="group relative w-full overflow-hidden rounded-full border border-white/[0.09] bg-white/[0.025] px-5 py-3.5 text-[9px] tracking-[0.18em] text-white/55 backdrop-blur-xl transition-all duration-500 hover:border-white/[0.20] hover:bg-white/[0.045] hover:text-white disabled:opacity-30"
+          className="group relative w-full overflow-hidden rounded-full border border-[#60A5FA]/25 bg-[#60A5FA]/[0.07] px-5 py-3.5 text-[9px] tracking-[0.18em] text-[#dbeafe] backdrop-blur-xl transition-all duration-500 hover:border-[#60A5FA]/60 hover:bg-[#60A5FA]/[0.14] hover:text-white disabled:opacity-30"
         >
-          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.05] to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+          <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-[#60A5FA]/[0.14] to-transparent transition-transform duration-700 group-hover:translate-x-full" />
 
-          <span className="relative">
-            CONTINUE WITH GITHUB
-          </span>
+          <span className="relative">CONTINUE WITH GITHUB</span>
         </button>
       </div>
 
       {/* Divider */}
       <div className="relative z-10 my-7 flex items-center gap-4">
 
-        <div className="h-px flex-1 bg-white/[0.07]" />
+        <div className="h-px flex-1 bg-[#60A5FA]/15" />
 
-        <span className="text-[8px] tracking-[0.35em] text-white/15">
-          OR
-        </span>
+        <span className="text-[8px] tracking-[0.35em] text-[#93a4c8]/50">OR</span>
 
-        <div className="h-px flex-1 bg-white/[0.07]" />
+        <div className="h-px flex-1 bg-[#60A5FA]/15" />
       </div>
 
       {/* Email */}
@@ -238,26 +216,22 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
           type="email"
           placeholder="EMAIL ADDRESS"
           value={email}
-          onChange={(e) =>
-            setEmail(e.target.value)
-          }
-          className="w-full rounded-full border border-white/[0.08] bg-white/[0.02] px-5 py-3.5 text-[9px] tracking-[0.12em] text-white outline-none backdrop-blur-xl placeholder:text-white/15 transition-all duration-300 focus:border-white/[0.20] focus:bg-white/[0.035]"
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full rounded-full border border-[#60A5FA]/15 bg-[#071226]/75 px-5 py-3.5 text-[9px] tracking-[0.12em] text-[#e6eeff] outline-none backdrop-blur-xl placeholder:text-[#93a4c8]/45 transition-all duration-300 focus:border-[#60A5FA]/60 focus:bg-[#0b1a33]/85"
         />
 
         <input
           type="password"
           placeholder="PASSWORD"
           value={password}
-          onChange={(e) =>
-            setPassword(e.target.value)
-          }
-          className="w-full rounded-full border border-white/[0.08] bg-white/[0.02] px-5 py-3.5 text-[9px] tracking-[0.12em] text-white outline-none backdrop-blur-xl placeholder:text-white/15 transition-all duration-300 focus:border-white/[0.20] focus:bg-white/[0.035]"
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full rounded-full border border-[#60A5FA]/15 bg-[#071226]/75 px-5 py-3.5 text-[9px] tracking-[0.12em] text-[#e6eeff] outline-none backdrop-blur-xl placeholder:text-[#93a4c8]/45 transition-all duration-300 focus:border-[#60A5FA]/60 focus:bg-[#0b1a33]/85"
         />
 
         <button
           onClick={handleEmail}
           disabled={loading}
-          className="relative mt-1 w-full overflow-hidden rounded-full bg-white py-3.5 text-[9px] font-medium tracking-[0.22em] text-black transition-all duration-300 hover:bg-white/90 disabled:opacity-30"
+          className="relative mt-1 w-full overflow-hidden rounded-full bg-[#3B82F6] py-3.5 text-[9px] font-medium tracking-[0.22em] text-white shadow-[0_0_30px_rgba(59,130,246,0.35)] transition-all duration-300 hover:bg-[#60A5FA] disabled:opacity-30"
         >
           {loading
             ? "CONNECTING..."
@@ -270,15 +244,10 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
       {/* Switch mode */}
       <button
         onClick={() => {
-          setMode(
-            mode === "login"
-              ? "signup"
-              : "login"
-          );
-
+          setMode(mode === "login" ? "signup" : "login");
           setMessage("");
         }}
-        className="relative z-10 mt-6 w-full text-center text-[8px] tracking-[0.18em] text-white/20 transition hover:text-white/50"
+        className="relative z-10 mt-6 w-full text-center text-[8px] tracking-[0.18em] text-[#93a4c8]/60 transition hover:text-[#dbeafe]"
       >
         {mode === "login"
           ? "NEW TO AEVORA  /  CREATE IDENTITY"
@@ -287,7 +256,7 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
 
       {/* Error / status */}
       {message && (
-        <div className="relative z-10 mt-5 border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-center text-[8px] tracking-[0.08em] text-white/40 backdrop-blur-xl">
+        <div className="relative z-10 mt-5 border border-[#60A5FA]/25 bg-[#60A5FA]/[0.07] px-4 py-3 text-center text-[8px] tracking-[0.08em] text-[#dbeafe]/80 backdrop-blur-xl">
           {message}
         </div>
       )}
@@ -295,27 +264,18 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
       {/* Footer signal */}
       <div className="relative z-10 mt-8 flex items-center justify-center gap-2">
 
-        <span className="h-px w-6 bg-white/[0.06]" />
+        <span className="h-px w-6 bg-[#60A5FA]/20" />
 
-        <span className="h-[3px] w-[3px] rounded-full bg-[#A3FF9A] shadow-[0_0_8px_#A3FF9A]" />
+        <span className="h-[3px] w-[3px] rounded-full bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]" />
 
-        <span className="text-[7px] tracking-[0.35em] text-white/10">
-          VOICE â€¢ MEMORY â€¢ ACTION
+        <span className="text-[7px] tracking-[0.35em] text-[#93a4c8]/50">
+          VOICE · MEMORY · ACTION
         </span>
 
-        <span className="h-[3px] w-[3px] rounded-full bg-[#A3FF9A] shadow-[0_0_8px_#A3FF9A]" />
+        <span className="h-[3px] w-[3px] rounded-full bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]" />
 
-        <span className="h-px w-6 bg-white/[0.06]" />
+        <span className="h-px w-6 bg-[#60A5FA]/20" />
       </div>
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
