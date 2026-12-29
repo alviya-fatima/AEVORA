@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import AccountKeys from "@/components/AccountKeys";
 import AuthPanel from "@/components/AuthPanel";
-import FirstKeyOnboarding from "@/components/FirstKeyOnboarding";
+import Dashboard from "@/components/Dashboard";
 import PlanSelection from "@/components/PlanSelection";
-import { fetchMyKeys } from "@/lib/client-api";
 import { auth } from "@/lib/firebase";
 
 export default function Home() {
   const [authOpen, setAuthOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
-  const [firstKeyOpen, setFirstKeyOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [dashboardOpen, setDashboardOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    const locked = authOpen || planOpen || firstKeyOpen || accountOpen;
+    const locked = authOpen || planOpen || dashboardOpen;
 
     document.body.style.overflow = locked ? "hidden" : "";
     document.documentElement.style.overflow = locked ? "hidden" : "";
@@ -27,14 +24,24 @@ export default function Home() {
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
     };
-  }, [authOpen, planOpen, firstKeyOpen, accountOpen]);
+  }, [authOpen, planOpen, dashboardOpen]);
+
+  const landingFrame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
-    const handleOpenAuth = () => setAuthOpen(true);
+    const openAuth = () => {
+      setDashboardOpen(false);
+      setAuthOpen(true);
+    };
+
+    const handleOpenAuth = () => openAuth();
 
     const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const frame = landingFrame.current?.contentWindow;
+      if (!frame || event.source !== frame) return;
       if (event.data?.type === "open-auth" || event.data?.type === "AEVORA_AUTH_OPEN") {
-        setAuthOpen(true);
+        openAuth();
       }
     };
 
@@ -49,27 +56,17 @@ export default function Home() {
   useEffect(() => {
     let active = true;
 
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (!active) return;
 
       setSignedIn(Boolean(user));
       setUserEmail(user?.email ?? null);
 
-      if (!user) {
-        setFirstKeyOpen(false);
-        setAccountOpen(false);
-        return;
-      }
-
-      try {
-        const data = await fetchMyKeys();
-
-        if (!active || !auth.currentUser) return;
-
-        if (data.email) setUserEmail(data.email);
-        if (data.keys.length === 0) setFirstKeyOpen(true);
-      } catch (error) {
-        console.error("AEVORA: Could not check API keys", error);
+      if (user) {
+        setAuthOpen(false);
+        setDashboardOpen(true);
+      } else {
+        setDashboardOpen(false);
       }
     });
 
@@ -79,31 +76,17 @@ export default function Home() {
     };
   }, []);
 
-  const finishFirstKey = () => {
-    setFirstKeyOpen(false);
-    setPlanOpen(true);
-  };
-
-  const closeAccount = () => {
-    setAccountOpen(false);
-
-    if (auth.currentUser) {
-      void fetchMyKeys()
-        .then((data) => {
-          if (data.keys.length === 0) setFirstKeyOpen(true);
-        })
-        .catch(() => undefined);
-    }
-  };
-
   return (
     <main className="min-h-screen bg-[#030816] text-white">
       {/* ORIGINAL AEVORA LANDING PAGE */}
       <section className="relative h-screen w-full overflow-hidden">
         <iframe
+          ref={landingFrame}
           src="/aevora-landing.html"
           title="Aevora AI"
           scrolling="no"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
           className="h-full w-full border-0"
         />
       </section>
@@ -116,29 +99,31 @@ export default function Home() {
   aria-label="Return to landing page"
   className="fixed left-7 top-7 z-[300] flex h-12 w-12 items-center justify-center text-[#e6eeff]/90 transition-all duration-300 hover:text-[#60A5FA]"
 >
-  <span className="text-2xl font-light leading-none">â†</span>
+  <span className="text-2xl font-light leading-none">←</span>
 </button>
-          <PlanSelection onManageKeys={() => setAccountOpen(true)} />
+          <PlanSelection onOpenDashboard={() => setDashboardOpen(true)} />
         </div>
       )}
 
-      {firstKeyOpen && signedIn && (
-        <FirstKeyOnboarding email={userEmail} onDone={finishFirstKey} />
+      {dashboardOpen && signedIn && (
+        <Dashboard
+          onClose={() => setDashboardOpen(false)}
+          onOpenPlans={() => {
+            setDashboardOpen(false);
+            setPlanOpen(true);
+          }}
+        />
       )}
 
-      {accountOpen && signedIn && (
-        <AccountKeys onClose={closeAccount} />
-      )}
-
-      {signedIn && !authOpen && !planOpen && !firstKeyOpen && !accountOpen && (
+      {signedIn && !authOpen && !planOpen && !dashboardOpen && (
         <button
           type="button"
-          onClick={() => setAccountOpen(true)}
-          aria-label="Open AEVORA account and API keys"
+          onClick={() => setDashboardOpen(true)}
+          aria-label="Open AEVORA dashboard"
           className="fixed bottom-5 right-5 z-[90] flex items-center gap-2.5 rounded-full border border-[#60A5FA]/40 bg-[#071226]/90 px-4 py-2.5 text-[8px] tracking-[0.26em] text-[#dbeafe] shadow-[0_0_30px_rgba(59,130,246,0.25)] backdrop-blur-xl transition-all duration-300 hover:border-[#60A5FA]/70 hover:bg-[#0b1a33] hover:text-white"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]" />
-          ACCOUNT
+          DASHBOARD
           {userEmail && (
             <span className="hidden max-w-[160px] truncate text-[7px] tracking-[0.12em] text-[#93a4c8] sm:inline">
               {userEmail}
@@ -238,7 +223,7 @@ export default function Home() {
               </span>
 
               <span className="text-[7px] tracking-[0.32em] text-[#93a4c8]/65">
-                SYSTEM ACTIVE
+                AEVORA ONLINE
               </span>
             </div>
 
@@ -253,7 +238,7 @@ export default function Home() {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
 
               <span className="text-[8px] tracking-[0.3em] text-[#93a4c8]/60">
-                CONNECT
+                WORK WITH US
               </span>
 
               <span className="text-[#60A5FA]/25"></span>
@@ -262,7 +247,7 @@ export default function Home() {
                 type="button"
                 className="aevora-link text-[10px] font-light tracking-[0.16em] text-[#dbeafe]/80"
               >
-                SPONSORSHIPS
+                SPONSOR US
               </button>
 
               <span className="text-[#60A5FA]/25"></span>
@@ -271,7 +256,7 @@ export default function Home() {
                 type="button"
                 className="aevora-link text-[10px] font-light tracking-[0.16em] text-[#dbeafe]/80"
               >
-                PARTNERSHIPS
+                PARTNER WITH US
               </button>
 
               <span className="text-[#60A5FA]/25"></span>
@@ -280,7 +265,7 @@ export default function Home() {
                 type="button"
                 className="aevora-link text-[10px] font-light tracking-[0.16em] text-[#dbeafe]/80"
               >
-                ADS
+                ADVERTISE
               </button>
 
               <span className="text-[#60A5FA]/25"></span>
@@ -394,7 +379,7 @@ export default function Home() {
 
               <div className="border-l border-[#60A5FA]/[0.12] pl-7">
                 <p className="mb-4 text-[7px] tracking-[0.32em] text-[#93a4c8]/50">
-                  HQ
+                  OFFICE
                 </p>
 
                 <p className="text-[11px] font-light tracking-[0.18em] text-[#dbeafe]/75">
@@ -404,7 +389,7 @@ export default function Home() {
 
               <div className="border-l border-[#60A5FA]/[0.12] pl-7">
                 <p className="mb-4 text-[7px] tracking-[0.32em] text-[#93a4c8]/50">
-                  ONLINE
+                  WEBSITE
                 </p>
 
                 <a
@@ -433,7 +418,7 @@ export default function Home() {
 
               <div>
                 <p className="text-[7px] tracking-[0.32em] text-[#93a4c8]/60">
-                  SOLO FOUNDER
+                  FOUNDER &amp; CEO
                 </p>
 
                 <h2 className="muthiara-founder mt-3 text-[26px] text-[#e6eeff]/90 md:text-[31px]">ALVIYA FATIMA</h2>
@@ -462,7 +447,7 @@ export default function Home() {
               <span className="h-px flex-1 bg-[#60A5FA]/15" />
 
               <span className="text-[8px] tracking-[0.28em] text-[#93a4c8]/60">
-                QUIET INTELLIGENCE
+                VOICE · MEMORY · ACTION
               </span>
 
               <span className="h-px w-16 bg-[#60A5FA]/15" />
@@ -711,7 +696,7 @@ export default function Home() {
             <style>{`
         `}</style>
 
-        <AuthPanel onSuccess={() => { setAuthOpen(false); setPlanOpen(true); }} />
+        <AuthPanel onSuccess={() => { setAuthOpen(false); setDashboardOpen(true); }} />
           </div>
         </div>
       )}

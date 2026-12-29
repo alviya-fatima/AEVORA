@@ -2,6 +2,7 @@ import { sendWelcomeEmail } from "@/lib/server/email";
 import {
   errorResponse,
   jsonResponse,
+  rateLimit,
   readJsonObject,
   requireFirebaseUser,
 } from "@/lib/server/http";
@@ -25,6 +26,7 @@ function resolveSiteUrl(request: Request): string {
 
 export async function POST(request: Request) {
   try {
+    rateLimit(request, "welcome", 6, 10 * 60 * 1000);
     const fbUser = await requireFirebaseUser(request);
     const body = await readJsonObject(request).catch(
       () => ({}) as Record<string, unknown>

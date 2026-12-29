@@ -2,6 +2,7 @@ import {
   ApiError,
   errorResponse,
   jsonResponse,
+  rateLimit,
   readJsonObject,
   requireFirebaseUser,
 } from "@/lib/server/http";
@@ -19,6 +20,10 @@ import { ensureUser, getStore, type ApiKeyRecord } from "@/lib/server/store";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function emailConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY);
+}
+
 export async function GET(request: Request) {
   try {
     const fbUser = await requireFirebaseUser(request);
@@ -28,6 +33,10 @@ export async function GET(request: Request) {
     return jsonResponse({
       email: user.email ?? fbUser.email ?? null,
       name: user.name ?? fbUser.name ?? null,
+      provider: user.provider ?? fbUser.provider ?? null,
+      avatar: user.avatar ?? null,
+      welcomeEmailSentAt: user.welcomeEmailSentAt ?? null,
+      emailConfigured: emailConfigured(),
       keys: activeKeys(user)
         .slice()
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -40,14 +49,17 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    rateLimit(request, "keys-create", 10, 10 * 60 * 1000);
     const fbUser = await requireFirebaseUser(request);
-    const body = await readJsonObject(request);
+    const body = await readJsonObject(request).catch(
+      () => ({}) as Record<string, unknown>
+    );
     const store = getStore();
     const user = await ensureUser(store, fbUser);
 
     if (activeKeys(user).length >= MAX_ACTIVE_KEYS) {
       throw new ApiError(
-        `Key limit reached (${MAX_ACTIVE_KEYS} active keys). Revoke a key before creating another.`,
+        "You already have an active Main API key. Rotate it to get a new one — the old key stops working immediately.",
         409
       );
     }
@@ -58,7 +70,7 @@ export async function POST(request: Request) {
 
     const record: ApiKeyRecord = {
       id: material.id,
-      name: normalizeKeyName(body.name, defaultKeyName(kind, user)),
+      name: normalizeKeyName(body.name, defaultKeyName()),
       kind,
       prefix: material.prefix,
       last4: material.last4,
@@ -82,37 +94,6 @@ export async function POST(request: Request) {
       { key: publicKeySummary(record), token: material.token },
       201
     );
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
-
-export async function DELETE(request: Request) {
-  try {
-    const fbUser = await requireFirebaseUser(request);
-    const id = new URL(request.url).searchParams.get("id");
-
-    if (!id) {
-      throw new ApiError("Missing key id", 400);
-    }
-
-    const store = getStore();
-    const user = await ensureUser(store, fbUser);
-    const key = user.keys.find((entry) => entry.id === id);
-
-    if (!key || key.revokedAt) {
-      throw new ApiError("Key not found", 404);
-    }
-
-    key.revokedAt = new Date().toISOString();
-    user.updatedAt = key.revokedAt;
-
-    await store.saveUser(user);
-    await store.deleteKeyOwner(key.hash).catch((error) => {
-      console.error("[aevora] Failed to remove key owner mapping:", error);
-    });
-
-    return jsonResponse({ ok: true, id });
   } catch (error) {
     return errorResponse(error);
   }

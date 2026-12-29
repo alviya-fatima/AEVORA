@@ -68,3 +68,47 @@ export function errorResponse(error: unknown): Response {
   console.error("[aevora] Unhandled API error:", error);
   return jsonResponse({ error: "Internal server error" }, 500);
 }
+
+const RATE_BUCKETS = new Map<string, { count: number; resetAt: number }>();
+
+export function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get("x-real-ip")?.trim() || "local";
+}
+
+export function rateLimit(
+  request: Request,
+  bucket: string,
+  limit: number,
+  windowMs: number
+): void {
+  const now = Date.now();
+
+  if (RATE_BUCKETS.size > 5000) {
+    for (const [key, entry] of RATE_BUCKETS) {
+      if (entry.resetAt <= now) RATE_BUCKETS.delete(key);
+    }
+  }
+
+  const key = `${bucket}:${clientIp(request)}`;
+  const entry = RATE_BUCKETS.get(key);
+
+  if (!entry || entry.resetAt <= now) {
+    RATE_BUCKETS.set(key, { count: 1, resetAt: now + windowMs });
+    return;
+  }
+
+  entry.count += 1;
+
+  if (entry.count > limit) {
+    const retryAfter = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+    throw new ApiError(
+      `Too many requests — please try again in ${retryAfter}s.`,
+      429
+    );
+  }
+}

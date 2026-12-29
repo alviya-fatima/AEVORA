@@ -2,55 +2,55 @@
 
 type PlanSelectionProps = {
   onSelect?: (plan: string) => void;
-  onManageKeys?: () => void;
+  onOpenDashboard?: () => void;
 };
 
 const plans = [
   {
     id: "01",
     name: "AEVORA FREE",
-    tier: "FOUNDATION",
+    tier: "STARTER",
     price: "FREE",
-    description: "Begin with the core Aevora intelligence system.",
+    description: "The basics, free forever. Voice, memory, and everyday actions.",
     features: [
-      "Core AI",
-      "Basic memory",
-      "Essential actions",
-      "Command interface",
+      "Core AI chat",
+      "Short-term memory",
+      "Everyday actions",
+      "Terminal commands",
     ],
     available: true,
   },
   {
     id: "02",
     name: "AEVORA PRO",
-    tier: "ADVANCED",
+    tier: "POWER",
     price: "SOON",
-    description: "A deeper intelligence layer with expanded capabilities.",
+    description: "More AI power, longer memory, and advanced actions for daily work.",
     features: [
-      "Advanced AI",
-      "Expanded memory",
+      "Smarter AI",
+      "Long-term memory",
       "Advanced actions",
-      "Priority intelligence",
+      "Priority answers",
     ],
     available: false,
   },
   {
     id: "03",
     name: "AEVORA ULTRA",
-    tier: "COMPLETE",
+    tier: "MAX",
     price: "SOON",
-    description: "The complete Aevora intelligence architecture.",
+    description: "Everything AEVORA can do, with no limits on memory or actions.",
     features: [
-      "Maximum intelligence",
-      "Extended memory",
-      "Full action system",
-      "Complete Aevora layer",
+      "Best AI models",
+      "Unlimited memory",
+      "All actions",
+      "Early features",
     ],
     available: false,
   },
 ];
 
-export default function PlanSelection({ onSelect, onManageKeys }: PlanSelectionProps) {
+export default function PlanSelection({ onSelect, onOpenDashboard }: PlanSelectionProps) {
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#030816] text-[#e6eeff]">
       {/* BACKGROUND */}
@@ -117,23 +117,23 @@ export default function PlanSelection({ onSelect, onManageKeys }: PlanSelectionP
             <span className="h-3 w-px bg-[#60A5FA]/25" />
 
             <span className="text-[7px] tracking-[0.3em] text-[#93a4c8]/55">
-              INTELLIGENCE ARCHITECTURE
+              PLANS &amp; PRICING
             </span>
           </div>
 
           <div className="flex items-center gap-3">
-            {onManageKeys && (
+            {onOpenDashboard && (
               <button
                 type="button"
-                onClick={onManageKeys}
+                onClick={onOpenDashboard}
                 className="rounded-full border border-[#60A5FA]/35 bg-[#60A5FA]/[0.08] px-3.5 py-1.5 text-[7px] tracking-[0.22em] text-[#dbeafe] transition-all duration-300 hover:border-[#60A5FA]/70 hover:bg-[#60A5FA]/[0.16] hover:text-white"
               >
-                API KEYS
+                DASHBOARD
               </button>
             )}
 
             <span className="text-[7px] tracking-[0.25em] text-[#93a4c8]/50">
-              SYSTEM
+              STATUS
             </span>
 
             <span className="flex items-center gap-2 rounded-full border border-[#60A5FA]/25 bg-[#60A5FA]/[0.08] px-3 py-1.5 text-[7px] tracking-[0.2em] text-[#60A5FA]">
@@ -150,19 +150,19 @@ export default function PlanSelection({ onSelect, onManageKeys }: PlanSelectionP
             <div className="mb-6 flex items-center gap-3">
               <span className="h-px w-12 bg-[#60A5FA]/50" />
               <span className="text-[7px] tracking-[0.4em] text-[#60A5FA]/80">
-                IDENTITY VERIFIED
+                SIGNED IN
               </span>
             </div>
 
             <h1 className="text-4xl font-extralight tracking-[0.12em] text-[#e6eeff] sm:text-5xl">
               CHOOSE YOUR
               <br />
-              <span className="text-[#93a4c8]/80">INTELLIGENCE.</span>
+              <span className="text-[#93a4c8]/80">PLAN.</span>
             </h1>
 
             <p className="mt-6 max-w-lg text-[9px] leading-6 tracking-[0.08em] text-[#93a4c8]/70">
-              Select the Aevora intelligence architecture you want to activate.
-              Your system begins with the foundation and expands as Aevora evolves.
+              Pick the plan you want to use. Start free — the paid plans open as
+              AEVORA grows.
             </p>
           </div>
 
@@ -259,7 +259,7 @@ export default function PlanSelection({ onSelect, onManageKeys }: PlanSelectionP
 
                     <div>
                       <span className="block text-[6px] tracking-[0.3em] text-[#93a4c8]/50">
-                        ACCESS
+                        PRICE
                       </span>
 
                       <span className="mt-2 block text-[11px] tracking-[0.2em] text-[#dbeafe]/85">
@@ -291,11 +291,11 @@ export default function PlanSelection({ onSelect, onManageKeys }: PlanSelectionP
               <span>VOICE</span>
               <span>MEMORY</span>
               <span>ACTION</span>
-              <span>INTELLIGENCE</span>
+              <span>ONE PLACE</span>
             </div>
 
             <span className="text-[6px] tracking-[0.3em] text-[#93a4c8]/35">
-              AEVORA // PERSONAL INTELLIGENCE SYSTEM
+              AEVORA // YOUR PERSONAL AI ASSISTANT
             </span>
 
           </div>

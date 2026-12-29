@@ -15,6 +15,7 @@ import {
   type ConfirmationResult,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { friendlyAuthError } from "@/lib/auth-errors";
 import { requestWelcomeEmail } from "@/lib/client-api";
 
 declare global {
@@ -27,7 +28,7 @@ const inputClass =
   "w-full rounded-xl border border-[#60A5FA]/15 bg-[#071226]/75 px-4 py-3.5 text-sm text-[#e6eeff] outline-none transition placeholder:text-[#93a4c8]/45 focus:border-[#60A5FA]/60 focus:bg-[#0b1a33]/85";
 
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return friendlyAuthError(error, fallback);
 }
 
 export default function LoginPage() {
@@ -201,7 +202,7 @@ export default function LoginPage() {
             </div>
 
             <p className="mt-4 text-[10px] leading-5 tracking-[0.06em] text-[#93a4c8]">
-              Your personal AI productivity ecosystem.
+              Your personal AI assistant — voice, memory, action.
             </p>
           </div>
 

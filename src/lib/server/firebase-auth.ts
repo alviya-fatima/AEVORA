@@ -13,7 +13,9 @@ const FIREBASE_API_KEY =
   "";
 
 export const FIREBASE_PROJECT_ID =
-  process.env.FIREBASE_PROJECT_ID || "aveora-d18d0";
+  process.env.FIREBASE_PROJECT_ID ||
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
+  "aveora-d18d0";
 
 export type FirebaseUser = {
   uid: string;
@@ -151,6 +153,10 @@ function validateClaims(payload: Record<string, unknown>): FirebaseUser {
 }
 
 async function lookupIdentityToolkit(token: string): Promise<FirebaseUser> {
+  if (!FIREBASE_API_KEY) {
+    throw new AuthError("Authentication service unavailable", 503);
+  }
+
   let res: Response;
 
   try {

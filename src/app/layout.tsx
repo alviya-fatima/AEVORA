@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Aevora",
-  description: "Aevora - Your own JARVIS",
+  title: "AEVORA — Your personal AI assistant",
+  description:
+    "AEVORA is your personal AI assistant for voice, memory, and action.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

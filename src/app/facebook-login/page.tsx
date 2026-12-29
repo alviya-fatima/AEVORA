@@ -7,6 +7,7 @@ import {
   signInWithPopup,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { friendlyAuthError } from "@/lib/auth-errors";
 import { requestWelcomeEmail } from "@/lib/client-api";
 
 export default function FacebookLoginPage() {
@@ -24,7 +25,12 @@ export default function FacebookLoginPage() {
         router.replace("/");
       } catch (err: unknown) {
         console.error("Facebook login error:", err);
-        setError(err instanceof Error && err.message ? err.message : "Facebook login failed.");
+        setError(
+          friendlyAuthError(
+            err,
+            "Facebook sign-in could not be completed. Please try again."
+          )
+        );
       }
     };
 
@@ -49,7 +55,7 @@ export default function FacebookLoginPage() {
         </h1>
 
         <p className="mt-3 text-xs tracking-[0.06em] text-[#93a4c8]">
-          Authenticating your Aevora account...
+          Signing you in to AEVORA...
         </p>
 
         {error && (

@@ -10,6 +10,7 @@ import {
   createUserWithEmailAndPassword,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { friendlyAuthError } from "@/lib/auth-errors";
 import { requestWelcomeEmail } from "@/lib/client-api";
 
 type AuthPanelProps = {
@@ -45,7 +46,7 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
       const result = await signInWithPopup(auth, provider);
 
       if (!result.user || !auth.currentUser || auth.currentUser.uid !== result.user.uid) {
-        setMessage("AUTHENTICATION DID NOT COMPLETE");
+        setMessage("SIGN-IN DID NOT FINISH. PLEASE TRY AGAIN.");
         return;
       }
 
@@ -62,24 +63,22 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
           try {
             const methods = await fetchSignInMethodsForEmail(auth, existingEmail);
 
-            setMessage(
-              "This email is already registered with: " +
-                methods.join(", ") +
-                ". Please sign in using that method first."
-            );
-            return;
+            if (methods.length > 0) {
+              setMessage(
+                "This email is already registered with: " +
+                  methods.join(", ") +
+                  ". Please sign in using that method first."
+              );
+              return;
+            }
           } catch {
-            setMessage("This email is already registered with another sign-in method.");
-            return;
+            /* fall through to the friendly message */
           }
         }
       }
 
       setMessage(
-        "AUTHENTICATION ERROR: " +
-          (info.code || "unknown") +
-          " | " +
-          (info.message || "Authentication failed.")
+        friendlyAuthError(error, "Sign-in could not be completed. Please try again.")
       );
     } finally {
       setLoading(false);
@@ -107,7 +106,9 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
     } catch (error: unknown) {
       console.error("AEVORA: Email authentication failed", error);
 
-      setMessage(authErrorInfo(error).message || "Email authentication failed.");
+      setMessage(
+        friendlyAuthError(error, "Email authentication failed. Please try again.")
+      );
     } finally {
       setLoading(false);
     }
@@ -159,19 +160,19 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
             <span className="relative h-[5px] w-[5px] rounded-full bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]" />
           </span>
 
-          <span>SYSTEM ONLINE</span>
+          <span>SECURE SIGN-IN</span>
         </div>
 
         <h2 className="text-[26px] font-extralight tracking-[0.12em] text-[#e6eeff]">
           {mode === "login"
             ? "WELCOME BACK"
-            : "BEGIN WITH AEVORA"}
+            : "CREATE YOUR ACCOUNT"}
         </h2>
 
         <p className="mx-auto mt-3 max-w-[260px] text-[10px] leading-5 tracking-[0.05em] text-[#93a4c8]/80">
           {mode === "login"
-            ? "Reconnect with your personal intelligence."
-            : "Create your personal intelligence space."}
+            ? "Sign in to open your AEVORA dashboard."
+            : "Create your account. It takes less than a minute."}
         </p>
       </div>
 
@@ -236,8 +237,8 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
           {loading
             ? "CONNECTING..."
             : mode === "login"
-              ? "ENTER AEVORA"
-              : "CREATE IDENTITY"}
+              ? "SIGN IN"
+              : "CREATE ACCOUNT"}
         </button>
       </div>
 
@@ -250,8 +251,8 @@ export default function AuthPanel({ onSuccess }: AuthPanelProps) {
         className="relative z-10 mt-6 w-full text-center text-[8px] tracking-[0.18em] text-[#93a4c8]/60 transition hover:text-[#dbeafe]"
       >
         {mode === "login"
-          ? "NEW TO AEVORA  /  CREATE IDENTITY"
-          : "ALREADY CONNECTED  /  SIGN IN"}
+          ? "NEW TO AEVORA  /  CREATE ACCOUNT"
+          : "ALREADY HAVE AN ACCOUNT  /  SIGN IN"}
       </button>
 
       {/* Error / status */}

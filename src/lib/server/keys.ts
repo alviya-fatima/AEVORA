@@ -3,7 +3,7 @@ import type { ApiKeyKind, ApiKeyRecord, UserRecord } from "./store";
 
 export const API_KEY_PREFIX = "aev_live_";
 export const API_KEY_PATTERN = /^aev_live_[0-9a-f]{48}$/;
-export const MAX_ACTIVE_KEYS = 25;
+export const MAX_ACTIVE_KEYS = 1;
 export const MAX_KEY_NAME_LENGTH = 40;
 
 export type ApiKeySummary = Omit<ApiKeyRecord, "hash">;
@@ -58,9 +58,6 @@ export function normalizeKeyName(value: unknown, fallback: string): string {
   return cleaned || fallback;
 }
 
-export function defaultKeyName(kind: ApiKeyKind, user: UserRecord): string {
-  if (kind === "login") return "Terminal login key";
-
-  const count = activeKeys(user).filter((key) => key.kind === "jarvis").length;
-  return `Jarvis key ${count + 1}`;
+export function defaultKeyName(): string {
+  return "Main API key";
 }

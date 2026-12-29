@@ -2,6 +2,7 @@ import {
   bearerToken,
   errorResponse,
   jsonResponse,
+  rateLimit,
   readJsonObject,
 } from "@/lib/server/http";
 import {
@@ -20,6 +21,7 @@ function invalid(error: string): Response {
 
 export async function POST(request: Request) {
   try {
+    rateLimit(request, "keys-verify", 60, 60 * 1000);
     const body = await readJsonObject(request);
     const fromBody = typeof body.token === "string" ? body.token.trim() : "";
     const token = fromBody || bearerToken(request) || "";

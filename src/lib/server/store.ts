@@ -1,5 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import type { AvatarConfig } from "../avatar-presets";
 
 export type ApiKeyKind = "login" | "jarvis";
 
@@ -20,6 +21,7 @@ export type UserRecord = {
   email?: string;
   name?: string;
   provider?: string;
+  avatar?: AvatarConfig;
   welcomeEmailSentAt?: string;
   keys: ApiKeyRecord[];
   createdAt: string;

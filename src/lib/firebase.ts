@@ -6,14 +6,20 @@ import {
 } from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: "",
-  authDomain: "aveora-d18d0.firebaseapp.com",
-  projectId: "aveora-d18d0",
-  storageBucket: "aveora-d18d0.firebasestorage.app",
-  messagingSenderId: "492486121461",
-  appId: "1:492486121461:web:66ecfc726b97bc8efdf2bc",
-  measurementId: "G-NVS7RCSBD4",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "missing-api-key",
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "",
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId:
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "",
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "",
 };
+
+export const firebaseConfigured = Boolean(
+  process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
+);
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 

@@ -62,21 +62,27 @@ export function buildWelcomeEmail(input: WelcomeEmailInput, from: string): {
   const greeting = name ? `Welcome to AEVORA, ${name}.` : "Welcome to AEVORA.";
   const via = providerLabel(input.provider);
   const viaLine = via ? ` (via ${via})` : "";
-  const subject = "Welcome to AEVORA — your account is ready";
+  const subject = "You have successfully registered for AEVORA";
   const year = new Date().getFullYear();
 
   const text = [
     greeting,
     "",
-    `Your AEVORA account${viaLine} is ready. Three quick steps:`,
+    "You have successfully registered for AEVORA.",
     "",
-    `1. Open your account: ${site}`,
-    "2. Create your terminal login key — it starts with aev_live_ and is shown only once.",
-    "3. In the AEVORA terminal, connect with: /account login <your-key>",
+    `Account: ${input.to}${viaLine}`,
+    `Dashboard: ${site}`,
+    "",
+    "Your dashboard opens automatically after you sign in. Three quick steps:",
+    "",
+    `1. Open your AEVORA dashboard: ${site}`,
+    "2. Create your Main API key — one key per account, shown only once.",
+    "   You can rotate it anytime; the old key stops working immediately.",
+    "3. Connect the AEVORA terminal with: /account login <your-key>",
     "",
     "Keys are stored only as hashes on our side, so keep yours somewhere safe.",
-    "Every AEVORA account gets its first login key right after sign-in, and you can",
-    "create extra keys anytime for Jarvis and future devices.",
+    "",
+    "More AEVORA customization is coming soon — voice styles, themes, wake words and accents.",
     "",
     "Questions or ideas? Reply to this email or write to " + DEFAULT_REPLY_TO + ".",
     "",
@@ -95,7 +101,7 @@ export function buildWelcomeEmail(input: WelcomeEmailInput, from: string): {
     <title>${escapeHtml(subject)}</title>
   </head>
   <body style="margin:0;padding:0;background-color:#030816;color:#e6eeff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your AEVORA account is ready — create your terminal login key and connect from the AEVORA terminal.</div>
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">You have successfully registered for AEVORA — open your dashboard, create your Main API key and connect the terminal.</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#030816;background-image:radial-gradient(circle at 50% 0%,rgba(59,130,246,0.28),transparent 55%);padding:32px 12px;">
       <tr>
         <td align="center">
@@ -112,9 +118,9 @@ export function buildWelcomeEmail(input: WelcomeEmailInput, from: string): {
             </tr>
             <tr>
               <td style="padding:18px 32px 0 32px;">
-                <h1 style="margin:0;font-size:26px;line-height:1.3;font-weight:300;letter-spacing:1px;color:#e6eeff;">${escapeHtml(greeting)}</h1>
+                <h1 style="margin:0;font-size:24px;line-height:1.35;font-weight:300;letter-spacing:1px;color:#e6eeff;">You have successfully registered for AEVORA</h1>
                 <p style="margin:14px 0 0 0;font-size:14px;line-height:1.7;color:#93a4c8;">
-                  Your AEVORA account${escapeHtml(viaLine)} is ready. Here is how to bring your terminal online:
+                  ${escapeHtml(greeting)} Your account <span style="color:#dbeafe;">${escapeHtml(input.to)}</span>${escapeHtml(viaLine)} is ready. Your dashboard opens automatically after you sign in.
                 </p>
               </td>
             </tr>
@@ -123,13 +129,13 @@ export function buildWelcomeEmail(input: WelcomeEmailInput, from: string): {
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0b1a33;border:1px solid rgba(96,165,250,0.22);border-radius:14px;">
                   <tr>
                     <td style="padding:18px 20px;">
-                      <p style="margin:0 0 10px 0;font-size:12px;letter-spacing:2px;color:#60A5FA;">01 · OPEN YOUR ACCOUNT</p>
+                      <p style="margin:0 0 10px 0;font-size:12px;letter-spacing:2px;color:#60A5FA;">01 · OPEN YOUR DASHBOARD</p>
                       <p style="margin:0 0 16px 0;font-size:13px;line-height:1.7;color:#dbeafe;">
-                        Sign in at <a href="${escapeHtml(site)}" style="color:#60A5FA;text-decoration:underline;">${escapeHtml(siteDisplay)}</a> to manage your keys.
+                        Sign in at <a href="${escapeHtml(site)}" style="color:#60A5FA;text-decoration:underline;">${escapeHtml(siteDisplay)}</a> — your AEVORA dashboard opens automatically.
                       </p>
-                      <p style="margin:0 0 10px 0;font-size:12px;letter-spacing:2px;color:#60A5FA;">02 · CREATE YOUR LOGIN KEY</p>
+                      <p style="margin:0 0 10px 0;font-size:12px;letter-spacing:2px;color:#60A5FA;">02 · CREATE YOUR MAIN API KEY</p>
                       <p style="margin:0 0 16px 0;font-size:13px;line-height:1.7;color:#dbeafe;">
-                        Your first key is a terminal login key. It starts with <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#93c5fd;">aev_live_</span> and is shown only once.
+                        Your Main API key starts with <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#93c5fd;">aev_live_</span> and is shown only once. You can rotate it anytime — the old key stops working immediately.
                       </p>
                       <p style="margin:0 0 10px 0;font-size:12px;letter-spacing:2px;color:#60A5FA;">03 · CONNECT THE TERMINAL</p>
                       <p style="margin:0 0 8px 0;font-size:13px;line-height:1.7;color:#dbeafe;">
@@ -147,13 +153,13 @@ export function buildWelcomeEmail(input: WelcomeEmailInput, from: string): {
               <td style="padding:20px 32px 0 32px;">
                 <p style="margin:0;font-size:12px;line-height:1.7;color:#93a4c8;">
                   Keys are stored only as hashes on our side, so keep yours somewhere safe.
-                  You can create extra keys anytime for Jarvis and future devices, and revoke any key that leaks.
+                  More AEVORA customization is coming soon — voice styles, themes, wake words and accents.
                 </p>
               </td>
             </tr>
             <tr>
               <td style="padding:22px 32px 0 32px;">
-                <a href="${escapeHtml(site)}" style="display:inline-block;background-color:#3B82F6;color:#ffffff;text-decoration:none;font-size:12px;letter-spacing:2px;font-weight:600;padding:14px 26px;border-radius:999px;">OPEN AEVORA</a>
+                <a href="${escapeHtml(site)}" style="display:inline-block;background-color:#3B82F6;color:#ffffff;text-decoration:none;font-size:12px;letter-spacing:2px;font-weight:600;padding:14px 26px;border-radius:999px;">OPEN DASHBOARD</a>
               </td>
             </tr>
             <tr>
