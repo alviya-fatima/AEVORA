@@ -3,12 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AEVORA — create identity</title>
+    <title>AEVORA — your terminal, with a JARVIS inside</title>
     <meta
       name="description"
-      content="Create your AEVORA identity. One account for every session, config, and prompt."
+      content="AEVORA is a free, open-source local terminal assistant. Talk or type: it runs real commands, manages files, opens apps, checks your system, and answers anything with an AI brain. Zero dependencies. Voice needs no account."
     />
     <meta name="theme-color" content="#060910" />
+    <meta property="og:title" content="AEVORA — your terminal, with a JARVIS inside" />
+    <meta
+      property="og:description"
+      content="Local open-source voice + terminal assistant. Install in one line. No account required."
+    />
+    <meta property="og:type" content="website" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -25,16 +31,19 @@
 
         <nav class="nav" aria-label="Primary">
           <a class="nav-item active" href="./" aria-current="page">
-            <span class="idx">[01]</span><span class="label">Create account</span>
+            <span class="idx">[01]</span><span class="label">Home</span>
           </a>
-          <a class="nav-item" href="#cli">
-            <span class="idx">[02]</span><span class="label">Connect CLI</span>
+          <a class="nav-item" href="#install">
+            <span class="idx">[02]</span><span class="label">Install</span>
+          </a>
+          <a class="nav-item" href="guide.html">
+            <span class="idx">[03]</span><span class="label">Guide</span>
+          </a>
+          <a class="nav-item" href="signup.html">
+            <span class="idx">[04]</span><span class="label">Create identity</span>
           </a>
           <a class="nav-item" href="https://github.com/alviya-fatima/AEVORA" target="_blank" rel="noopener">
-            <span class="idx">[03]</span><span class="label">Source</span><span class="ext">↗</span>
-          </a>
-          <a class="nav-item" href="https://github.com/alviya-fatima/AEVORA#readme" target="_blank" rel="noopener">
-            <span class="idx">[04]</span><span class="label">Docs</span><span class="ext">↗</span>
+            <span class="idx">[05]</span><span class="label">Source</span><span class="ext">↗</span>
           </a>
         </nav>
 
@@ -49,105 +58,401 @@
 
       <div class="main">
         <header class="top">
-          <span class="crumb"><span class="crumb-brand">AEVORA</span> / identity / new</span>
+          <span class="crumb"><span class="crumb-brand">AEVORA</span> / home</span>
           <a class="gh" href="https://github.com/alviya-fatima/AEVORA" target="_blank" rel="noopener">
             github ↗
           </a>
         </header>
 
-        <main class="content" id="content">
-          <p class="kicker">[01] identity</p>
-          <h1>Create your AEVORA identity.</h1>
+        <main class="content wide" id="content">
+          <p class="kicker">[00] local terminal assistant · open source</p>
+          <h1>Your terminal, with a JARVIS inside.</h1>
           <p class="lede">
-            One account for your sessions, configs, prompts, and settings — kept
-            together instead of scattered across machines.
+            AEVORA is a free, open-source assistant you talk to or type at. It runs
+            real commands, manages files, opens apps, checks your system and sets
+            timers — then calls an AI brain for everything else. Voice works out of
+            the box, with <strong>no account needed</strong>.
           </p>
 
-          <form id="signup" class="form" novalidate>
-            <div class="frow">
-              <span class="idx" aria-hidden="true">[01]</span>
-              <label for="email">email</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                inputmode="email"
-                autocomplete="email"
-                placeholder="you@domain.xyz"
-                required
-              />
+          <div class="hero-actions">
+            <a class="btn primary" href="#install">Install AEVORA <span aria-hidden="true">↓</span></a>
+            <a class="btn" href="guide.html">Read the guide</a>
+            <a class="btn" href="signup.html">Create identity</a>
+          </div>
+          <p class="hero-meta">Windows 10/11 · macOS · Linux &nbsp;·&nbsp; Node.js 18+ &nbsp;·&nbsp; MIT</p>
+
+          <div class="term" aria-label="Example AEVORA session">
+            <div class="term-bar"><span>aevora — example session</span><span>voice + tree</span></div>
+            <pre class="term-body"><span class="prompt">$</span> aevora
+<span class="ok">AEVORA is initialized and ready.</span>
+<span class="prompt">❯</span> hey aevora, what's my battery?
+<span class="ok">◉</span> <span class="say">Battery: 87% remaining.</span>
+<span class="prompt">❯</span> create folder invoices on desktop
+<span class="ok">◉</span> <span class="say">Created folder invoices.</span>
+<span class="prompt">❯</span> weather in London
+<span class="ok">◉</span> <span class="say">London: Partly cloudy, 12°C.</span>
+<span class="prompt">❯</span> set a timer for 5 minutes
+<span class="ok">◉</span> <span class="say">Timer set for 5 minutes.</span>
+<span class="prompt">❯</span> summarize what changed in this repo   <span class="cmt"># needs an AI brain</span>
+<span class="ok">◉</span> <span class="say">Checked git status and the last commits — 3 files changed…</span></pre>
+          </div>
+
+          <section class="section" id="features">
+            <p class="kicker">[01] what it does</p>
+            <h2>It does real work.</h2>
+            <p class="sub">
+              Not a chat box. AEVORA ships with fast local actions that run instantly —
+              no network, no API key — and hands open-ended requests to an AI brain
+              that can plan, run multi-step commands, and report back.
+            </p>
+
+            <div class="grid">
+              <article class="card">
+                <span class="num">[01]</span>
+                <h3>Talk or type</h3>
+                <p>
+                  Press <code>Ctrl+X v</code> (or <code>/voice</code>) and speak naturally.
+                  Windows uses the built-in speech recognizer and speaks replies aloud;
+                  typed input works everywhere, and macOS/Linux speak via
+                  <code>say</code> or <code>spd-say</code>/<code>espeak</code>.
+                </p>
+              </article>
+              <article class="card">
+                <span class="num">[02]</span>
+                <h3>Controls this computer</h3>
+                <p>
+                  Open apps, folders and websites. Clipboard, screenshots, volume, mute,
+                  lock, sleep, restart, shutdown (with confirmation), battery, disk, RAM,
+                  system info, weather, and timers.
+                </p>
+              </article>
+              <article class="card">
+                <span class="num">[03]</span>
+                <h3>Files &amp; shell</h3>
+                <p>
+                  Create, read, write, list, search and delete files in plain English —
+                  or type a command like <code>git status</code> directly. Risky deletes
+                  ask first.
+                </p>
+              </article>
+              <article class="card">
+                <span class="num">[04]</span>
+                <h3>AI brain built in</h3>
+                <p>
+                  Auto-detects the Grok CLI, Codex CLI, or any OpenAI-compatible API key
+                  (OpenAI, OpenRouter, Groq, DeepSeek, Gemini). It plans, runs commands,
+                  reads the output, and answers.
+                </p>
+              </article>
+              <article class="card">
+                <span class="num">[05]</span>
+                <h3>Guardrails by default</h3>
+                <p>
+                  Dangerous actions always ask <strong>confirm</strong> or
+                  <strong>cancel</strong>. Disk formats, diskpart, partition wipes and
+                  other destructive shell commands are hard-blocked — even from the brain.
+                </p>
+              </article>
+              <article class="card">
+                <span class="num">[06]</span>
+                <h3>Checks harness</h3>
+                <p>
+                  Keeps the original superpower: run declarative <code>aevora.json</code>
+                  checks with colored pass/fail, timeouts, filters, JSON output and
+                  CI-friendly exit codes.
+                </p>
+              </article>
             </div>
-
-            <div class="frow">
-              <span class="idx" aria-hidden="true">[02]</span>
-              <label for="handle">handle</label>
-              <input
-                id="handle"
-                name="handle"
-                type="text"
-                maxlength="24"
-                autocomplete="username"
-                placeholder="neo"
-                required
-              />
-            </div>
-
-            <div class="frow">
-              <span class="idx" aria-hidden="true">[03]</span>
-              <label for="passphrase">passphrase</label>
-              <input
-                id="passphrase"
-                name="passphrase"
-                type="password"
-                minlength="8"
-                autocomplete="new-password"
-                placeholder="min 8 characters"
-                required
-              />
-            </div>
-
-            <button type="submit" id="submitBtn">
-              <span>Create identity</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          </form>
-
-          <p id="status" class="status-line" aria-live="polite"></p>
-
-          <section id="result" class="receipt" hidden>
-            <p class="receipt-head">[+] identity created</p>
-            <p class="muted">Save this token. The CLI asks for it once per machine.</p>
-            <div class="token-row">
-              <code id="token"></code>
-              <button type="button" id="copyBtn">Copy</button>
-            </div>
-            <p class="muted">Then connect:</p>
-            <pre class="code">$ aevora
-&gt; /account login <span class="tok">&lt;token&gt;</span></pre>
           </section>
 
-          <div class="cli" id="cli">
-            <div class="cli-bar">
-              <span>cli — connect</span>
-              <span class="cli-tag">bash</span>
+          <section class="section" id="install">
+            <p class="kicker">[02] download &amp; install</p>
+            <h2>Install in one line.</h2>
+            <p class="sub">
+              Requires <strong>Node.js 18+</strong> (<a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a>).
+              The installer downloads AEVORA from GitHub, builds if needed, and links
+              <code class="ic">aevora</code> into your PATH.
+            </p>
+
+            <p class="os-label">Windows — PowerShell</p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>one-line installer</span>
+                <button type="button" class="copy" data-copy="#cmd-win">Copy</button>
+              </div>
+              <pre><code id="cmd-win">irm https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.ps1 | iex</code></pre>
             </div>
-            <pre><span class="p">$</span> aevora
-<span class="p">&gt;</span> /account login <span class="tok">&lt;token&gt;</span></pre>
-          </div>
+
+            <p class="os-label">macOS / Linux — bash, zsh, or Windows Git Bash</p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>one-line installer</span>
+                <button type="button" class="copy" data-copy="#cmd-nix">Copy</button>
+              </div>
+              <pre><code id="cmd-nix">curl -fsSL https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.sh | bash</code></pre>
+            </div>
+
+            <p class="os-label">From a clone — any OS</p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>git</span>
+                <button type="button" class="copy" data-copy="#cmd-clone">Copy</button>
+              </div>
+              <pre><code id="cmd-clone">git clone https://github.com/alviya-fatima/AEVORA.git
+cd AEVORA
+npm install -g .</code></pre>
+            </div>
+
+            <p class="sub">
+              Installs into <code class="ic">%LOCALAPPDATA%\AEVORA</code> on Windows or
+              <code class="ic">~/.aevora</code> on macOS/Linux. Open a
+              <strong>new</strong> terminal and run:
+            </p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>verify &amp; launch</span>
+                <button type="button" class="copy" data-copy="#cmd-run">Copy</button>
+              </div>
+              <pre><code id="cmd-run">aevora --version    # 0.3.0
+aevora              # opens the full-screen TUI</code></pre>
+            </div>
+
+            <div class="note">
+              <strong>First run opens this website automatically once</strong> — the
+              guide plus the optional identity page. There is nothing you must sign in
+              for: voice and every local action work without an account. Want it again
+              later? Type <code class="ic">/signup</code> or just say
+              <code class="ic">"guide"</code> inside AEVORA.
+            </div>
+            <p class="mini">
+              If <code>aevora</code> is "not recognized" / "command not found", run
+              <code>npm prefix -g</code> and add that folder (<code>bin</code> on
+              macOS/Linux) to PATH. More in the
+              <a href="guide.html#troubleshooting">troubleshooting guide</a>.
+            </p>
+          </section>
+
+          <section class="section" id="start">
+            <p class="kicker">[03] quick start</p>
+            <h2>Up and running in a minute.</h2>
+
+            <ol class="steps">
+              <li>
+                <div>
+                  <strong>Run <code class="ic">aevora</code> in any folder.</strong>
+                  <span>The TUI opens in your current directory and saves every chat — auto-titled from your first request, with /history to resume older ones.</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Turn on voice: <code class="ic">Ctrl+X v</code> or <code class="ic">/voice</code>.</strong>
+                  <span>Then just talk — or type at the prompt, which works everywhere. The header shows ◉ listening / working / speaking.</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Ask naturally.</strong>
+                  <span>"open downloads", "set a timer for 10 minutes", "what's my battery", "run git status".</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Check your brain: <code class="ic">/model</code>.</strong>
+                  <span>Shows which AI brain is active (Grok CLI, Codex CLI, or API) and how to change it. <code class="ic">/help</code> lists every command.</span>
+                </div>
+              </li>
+            </ol>
+
+            <p class="os-label">try saying or typing</p>
+            <div class="examples">
+              <code>what time is it</code>
+              <code>weather in Tokyo</code>
+              <code>create folder notes on desktop</code>
+              <code>write hello world to notes.txt</code>
+              <code>read notes.txt</code>
+              <code>list files in downloads</code>
+              <code>search for invoice in documents</code>
+              <code>copy hello to clipboard</code>
+              <code>take a screenshot</code>
+              <code>lock the computer</code>
+              <code>what's my battery</code>
+              <code>open github</code>
+              <code>run git status</code>
+              <code>set a timer for 5 minutes</code>
+              <code>what's 48 * 12</code>
+            </div>
+          </section>
+
+          <section class="section" id="brains">
+            <p class="kicker">[04] voice &amp; AI brains</p>
+            <h2>Bring your own brain.</h2>
+            <p class="sub">
+              Local actions never need an AI. For open-ended questions and multi-step
+              tasks, AEVORA auto-detects the first available brain — or force one with
+              <code class="ic">AEVORA_BRAIN=auto|api|grok|codex|off</code>.
+            </p>
+
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>Brain</th>
+                    <th>How it is detected</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>API</strong></td>
+                    <td>
+                      <code>AEVORA_LLM_API_KEY</code> (plus optional
+                      <code>AEVORA_LLM_URL</code>, <code>AEVORA_LLM_MODEL</code>) or one of
+                      <code>OPENAI_API_KEY</code>, <code>OPENROUTER_API_KEY</code>,
+                      <code>GROQ_API_KEY</code>, <code>DEEPSEEK_API_KEY</code>,
+                      <code>GEMINI_API_KEY</code>
+                    </td>
+                    <td>Any OpenAI-compatible chat completions endpoint.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Grok CLI</strong></td>
+                    <td><code>grok</code> on PATH or in <code>~/.grok/bin</code></td>
+                    <td>Headless <code>grok -p</code>; override with <code>GROK_PATH</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Codex CLI</strong></td>
+                    <td><code>codex</code> on PATH</td>
+                    <td>Read-only sandbox, prompt via stdin; override with <code>CODEX_PATH</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Off</strong></td>
+                    <td><code>AEVORA_BRAIN=off</code></td>
+                    <td>Local actions still work.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="mini">
+              Auto order: API key → Grok CLI → Codex CLI. Full setup and examples in the
+              <a href="guide.html#brains">brain guide</a>.
+            </p>
+          </section>
+
+          <section class="section" id="identity">
+            <p class="kicker">[05] identity</p>
+            <h2>Identity is optional.</h2>
+            <p class="sub">
+                Voice, local actions, the AI brain and checks all work with no account. An
+                identity is a login key (<code>aev_live_…</code>) from your AEVORA account
+                on the official website — sign in, create your terminal login key, then
+                connect the CLI.
+            </p>
+
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>optional — connect an identity</span>
+                <button type="button" class="copy" data-copy="#cmd-account">Copy</button>
+              </div>
+              <pre><code id="cmd-account">aevora
+❯ /signup
+❯ /account login &lt;key&gt;   # only if you want an identity</code></pre>
+            </div>
+
+            <div class="hero-actions">
+              <a class="btn primary" href="signup.html">Create identity <span aria-hidden="true">→</span></a>
+              <a class="btn" href="guide.html">Read the guide</a>
+            </div>
+            <p class="mini">
+              Your key is stored in <code>~/.aevora/account.json</code> along with your
+              account email. Manage it with <code>/account status</code> and
+              <code>/account logout</code>. When <code>AEVORA_API_URL</code> points at
+              the website API, keys are validated before they are saved; cross-device
+              sync (<code>/account sync</code>) is coming soon.
+            </p>
+          </section>
+
+          <section class="section" id="faq">
+            <p class="kicker">[06] questions</p>
+            <h2>Good to know.</h2>
+
+            <div class="faq">
+              <details open>
+                <summary>Does voice need an account or a login?</summary>
+                <div class="faq-body">
+                  No. Press <code>Ctrl+X v</code> or run <code>/voice</code> and talk.
+                  The old "sign in to use voice" gate is gone — there is nothing to sign
+                  in for.
+                </div>
+              </details>
+              <details>
+                <summary>Does AEVORA need internet?</summary>
+                <div class="faq-body">
+                  Local actions — files, shell, apps, timers, system info, math,
+                  clipboard — run offline. Weather and the AI brain need a network
+                  connection.
+                </div>
+              </details>
+              <details>
+                <summary>Does voice work on macOS and Linux?</summary>
+                <div class="faq-body">
+                  Speech recognition is Windows-only (built-in <code>System.Speech</code>,
+                  nothing to install). Elsewhere typed input works everywhere and spoken
+                  replies use <code>say</code> / <code>spd-say</code> /
+                  <code>espeak</code>. Most local system and file actions are tuned for
+                  Windows; the TUI, checks, timers, math, opening URLs and the AI brain
+                  work on macOS and Linux too.
+                </div>
+              </details>
+              <details>
+                <summary>Is it safe to let AEVORA run commands?</summary>
+                <div class="faq-body">
+                  Dangerous or irreversible actions ask <strong>confirm</strong> or
+                  <strong>cancel</strong> first. Disk formats, diskpart, partition wipes
+                  and similar destructive commands are hard-blocked, including commands
+                  proposed by the AI brain.
+                </div>
+              </details>
+              <details>
+                <summary>Where is the website? How do I get back here from the terminal?</summary>
+                <div class="faq-body">
+                  You're on it — <code>alviya-fatima.github.io/AEVORA</code>. The first
+                  time you launch AEVORA it opens this site automatically. Later, type
+                  <code>/signup</code> or just say <code>"guide"</code>.
+                </div>
+              </details>
+              <details>
+                <summary>Is AEVORA on npm?</summary>
+                <div class="faq-body">
+                  Not right now — use the one-line installer above or install from a
+                  clone with <code>npm install -g .</code>.
+                </div>
+              </details>
+              <details>
+                <summary>What does it cost?</summary>
+                <div class="faq-body">
+                  Nothing. MIT-licensed open source, zero runtime dependencies. You only
+                  pay for an AI API key if you choose the API brain — CLI brains use
+                  whatever you already have installed.
+                </div>
+              </details>
+            </div>
+          </section>
         </main>
 
         <footer class="foot">
           <span class="foot-brand">AEVORA</span>
-          <span class="foot-meta">MIT</span>
+          <span class="foot-meta">MIT · v0.3.0</span>
           <span class="foot-links">
+            <a href="./">Home</a>
+            <a href="guide.html">Guide</a>
+            <a href="signup.html">Signup</a>
             <a href="https://github.com/alviya-fatima/AEVORA">Source</a>
             <a href="https://github.com/alviya-fatima/AEVORA#readme">Docs</a>
           </span>
-          <span class="foot-note">prototype — not server-backed</span>
         </footer>
       </div>
     </div>
 
-    <script src="app.js"></script>
+    <script src="site.js"></script>
   </body>
 </html>

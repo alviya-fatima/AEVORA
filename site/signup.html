@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AEVORA — create identity</title>
+    <meta
+      name="description"
+      content="Create your AEVORA identity. Optional — voice and the assistant work without an account."
+    />
+    <meta name="theme-color" content="#060910" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <a class="logo" href="./" aria-label="AEVORA home">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="19" height="19" stroke="currentColor" />
+            <path d="M5 15.5 10 4.5l5 11" stroke="currentColor" stroke-width="1.4" />
+            <path d="M7.4 11.3h5.2" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+          <span>AEVORA</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a class="nav-item" href="./">
+            <span class="idx">[01]</span><span class="label">Home</span>
+          </a>
+          <a class="nav-item" href="index.html#install">
+            <span class="idx">[02]</span><span class="label">Install</span>
+          </a>
+          <a class="nav-item" href="guide.html">
+            <span class="idx">[03]</span><span class="label">Guide</span>
+          </a>
+          <a class="nav-item active" href="signup.html" aria-current="page">
+            <span class="idx">[04]</span><span class="label">Create identity</span>
+          </a>
+          <a class="nav-item" href="https://github.com/alviya-fatima/AEVORA" target="_blank" rel="noopener">
+            <span class="idx">[05]</span><span class="label">Source</span><span class="ext">↗</span>
+          </a>
+        </nav>
+
+        <div class="side-foot">
+          <div class="tree">
+            <span>┌ status</span>
+            <span>└ <i aria-hidden="true"></i> online</span>
+          </div>
+          <div class="ver">v0.3.0 · MIT</div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="top">
+          <span class="crumb"><span class="crumb-brand">AEVORA</span> / identity / new</span>
+          <a class="gh" href="https://github.com/alviya-fatima/AEVORA" target="_blank" rel="noopener">
+            github ↗
+          </a>
+        </header>
+
+        <main class="content" id="content">
+          <p class="kicker">[04] identity · optional</p>
+          <h1>Create your AEVORA identity.</h1>
+          <p class="lede">
+            Identity is optional — voice, local actions, the AI brain and checks all
+            work with no account. If you want one, it is a single login key for your
+            chats, configs, prompts, and settings, kept together instead of
+            scattered across machines. Create it in your AEVORA account on the
+            official website; this page is a static preview.
+          </p>
+
+          <form id="signup" class="form" novalidate>
+            <div class="frow">
+              <span class="idx" aria-hidden="true">[01]</span>
+              <label for="email">email</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                placeholder="you@domain.xyz"
+                required
+              />
+            </div>
+
+            <div class="frow">
+              <span class="idx" aria-hidden="true">[02]</span>
+              <label for="handle">handle</label>
+              <input
+                id="handle"
+                name="handle"
+                type="text"
+                maxlength="24"
+                autocomplete="username"
+                placeholder="neo"
+                required
+              />
+            </div>
+
+            <div class="frow">
+              <span class="idx" aria-hidden="true">[03]</span>
+              <label for="passphrase">passphrase</label>
+              <input
+                id="passphrase"
+                name="passphrase"
+                type="password"
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="min 8 characters"
+                required
+              />
+            </div>
+
+            <button type="submit" id="submitBtn">
+              <span>Create identity</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <p id="status" class="status-line" aria-live="polite"></p>
+
+          <section id="result" class="receipt" hidden>
+            <p class="receipt-head">[+] identity created</p>
+            <p class="muted">Save this token. The CLI asks for it once per machine — only if you choose to connect.</p>
+            <div class="token-row">
+              <code id="token"></code>
+              <button type="button" id="copyBtn">Copy</button>
+            </div>
+            <p class="muted">Then connect from inside AEVORA:</p>
+            <pre class="code">$ aevora
+&gt; /account login <span class="tok">&lt;token&gt;</span></pre>
+          </section>
+
+          <div class="cli" id="cli">
+            <div class="cli-bar">
+              <span>cli — connect</span>
+              <span class="cli-tag">bash</span>
+            </div>
+            <pre><span class="p">$</span> aevora
+<span class="p">&gt;</span> /account login <span class="tok">&lt;token&gt;</span></pre>
+          </div>
+
+          <p class="mini">
+            New here? <a href="index.html#install">Install AEVORA</a> ·
+            <a href="guide.html">Read the guide</a> · Voice needs no account:
+            press <code>Ctrl+X v</code> or run <code>/voice</code>.
+          </p>
+        </main>
+
+        <footer class="foot">
+          <span class="foot-brand">AEVORA</span>
+          <span class="foot-meta">MIT</span>
+          <span class="foot-links">
+            <a href="./">Home</a>
+            <a href="guide.html">Guide</a>
+            <a href="https://github.com/alviya-fatima/AEVORA">Source</a>
+            <a href="https://github.com/alviya-fatima/AEVORA#readme">Docs</a>
+          </span>
+          <span class="foot-note">prototype — not server-backed</span>
+        </footer>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

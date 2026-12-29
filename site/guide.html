@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AEVORA — guide</title>
+    <meta
+      name="description"
+      content="The complete AEVORA guide: install, first run, voice mode, local actions, AI brains, safety, commands, checks and troubleshooting."
+    />
+    <meta name="theme-color" content="#060910" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <a class="logo" href="./" aria-label="AEVORA home">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="19" height="19" stroke="currentColor" />
+            <path d="M5 15.5 10 4.5l5 11" stroke="currentColor" stroke-width="1.4" />
+            <path d="M7.4 11.3h5.2" stroke="currentColor" stroke-width="1.4" />
+          </svg>
+          <span>AEVORA</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a class="nav-item" href="./">
+            <span class="idx">[01]</span><span class="label">Home</span>
+          </a>
+          <a class="nav-item" href="index.html#install">
+            <span class="idx">[02]</span><span class="label">Install</span>
+          </a>
+          <a class="nav-item active" href="guide.html" aria-current="page">
+            <span class="idx">[03]</span><span class="label">Guide</span>
+          </a>
+          <a class="nav-item" href="signup.html">
+            <span class="idx">[04]</span><span class="label">Create identity</span>
+          </a>
+          <a class="nav-item" href="https://github.com/alviya-fatima/AEVORA" target="_blank" rel="noopener">
+            <span class="idx">[05]</span><span class="label">Source</span><span class="ext">↗</span>
+          </a>
+        </nav>
+
+        <div class="side-foot">
+          <div class="tree">
+            <span>┌ status</span>
+            <span>└ <i aria-hidden="true"></i> online</span>
+          </div>
+          <div class="ver">v0.3.0 · MIT</div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="top">
+          <span class="crumb"><span class="crumb-brand">AEVORA</span> / guide</span>
+          <a class="gh" href="https://github.com/alviya-fatima/AEVORA" target="_blank" rel="noopener">
+            github ↗
+          </a>
+        </header>
+
+        <main class="content wide" id="content">
+          <p class="kicker">[guide] official documentation</p>
+          <h1>AEVORA guide.</h1>
+          <p class="lede">
+            Everything from install to voice mode, local actions, AI brains, safety,
+            the checks harness, and troubleshooting.
+          </p>
+
+          <div class="toc" aria-label="On this page">
+            <a href="#install">[01] Install</a>
+            <a href="#first-run">[02] First run</a>
+            <a href="#voice">[03] Voice</a>
+            <a href="#actions">[04] Local actions</a>
+            <a href="#brains">[05] AI brains</a>
+            <a href="#safety">[06] Safety</a>
+            <a href="#commands">[07] Commands</a>
+            <a href="#checks">[08] Checks</a>
+            <a href="#troubleshooting">[09] Troubleshooting</a>
+          </div>
+
+          <section class="section" id="install">
+            <p class="kicker">[01] install</p>
+            <h2>Install AEVORA.</h2>
+            <p class="sub">
+              Requires <strong>Node.js 18+</strong> (<a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a>)
+              and npm. Pick one method.
+            </p>
+
+            <p class="os-label">Windows — PowerShell</p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>one-line installer</span>
+                <button type="button" class="copy" data-copy="#g-win">Copy</button>
+              </div>
+              <pre><code id="g-win">irm https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.ps1 | iex</code></pre>
+            </div>
+
+            <p class="os-label">macOS / Linux — bash, zsh, or Windows Git Bash</p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>one-line installer</span>
+                <button type="button" class="copy" data-copy="#g-nix">Copy</button>
+              </div>
+              <pre><code id="g-nix">curl -fsSL https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.sh | bash</code></pre>
+            </div>
+
+            <p class="os-label">From a clone — any OS</p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>git</span>
+                <button type="button" class="copy" data-copy="#g-clone">Copy</button>
+              </div>
+              <pre><code id="g-clone">git clone https://github.com/alviya-fatima/AEVORA.git
+cd AEVORA
+npm install -g .</code></pre>
+            </div>
+
+            <p class="sub">
+              The installer downloads AEVORA into <code class="ic">%LOCALAPPDATA%\AEVORA</code>
+              (Windows) or <code class="ic">~/.aevora</code> (macOS/Linux), builds if
+              <code class="ic">dist/</code> is missing, and runs
+              <code class="ic">npm install -g .</code>. Open a <strong>new</strong> terminal:
+            </p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>verify</span>
+                <button type="button" class="copy" data-copy="#g-verify">Copy</button>
+              </div>
+              <pre><code id="g-verify">aevora --version    # 0.3.0
+aevora              # opens the full-screen TUI</code></pre>
+            </div>
+            <p class="mini">
+              To update later, re-run the installer or, in a clone, run
+              <code>git pull</code> then <code>npm install -g .</code>. If
+              <code>aevora</code> is not found, see
+              <a href="#troubleshooting">troubleshooting</a>.
+            </p>
+          </section>
+
+          <section class="section" id="first-run">
+            <p class="kicker">[02] first run</p>
+            <h2>What happens when you open it.</h2>
+            <p class="sub">
+              Run <code class="ic">aevora</code> in any folder. The TUI opens with a
+              welcome log, the command prompt, and a notice bar under the header.
+            </p>
+            <ol class="steps">
+              <li>
+                <div>
+                  <strong>The official website opens automatically — once.</strong>
+                  <span>On the first launch, AEVORA opens this site (guide + optional identity) in your browser and records it in <code class="ic">~/.aevora/state.json</code> so it does not open again on every start.</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Nothing to sign in for.</strong>
+                  <span>Voice, local actions, the AI brain and checks all work with no account. Later launches show a small notice: "No account connected (optional) — say 'guide' or /signup for the website".</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Reopen the website whenever you want.</strong>
+                  <span>Type <code class="ic">/signup</code>, <code class="ic">/guide</code>, <code class="ic">/website</code> or <code class="ic">/docs</code> — or just say <code class="ic">"guide"</code> in voice mode. Point it somewhere else with <code class="ic">AEVORA_SITE_URL</code> (or <code class="ic">AEVORA_SIGNUP_URL</code>).</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Optional identity.</strong>
+                  <span>Create a login key (<code class="ic">aev_live_…</code>) in your AEVORA account on the official website, then run <code class="ic">/account login &lt;key&gt;</code>. When <code class="ic">AEVORA_API_URL</code> points at the website API, the key is validated before it is saved to <code class="ic">~/.aevora/account.json</code> and your email is stored with it; without it the key is saved locally. <code class="ic">/account status</code> and <code class="ic">/account logout</code> manage the connection; <code class="ic">/account sync</code> is coming soon.</span>
+                </div>
+              </li>
+            </ol>
+            <div class="note">
+              <strong>Old message "Sign in to use voice"?</strong> That gate is gone.
+              Update to the latest build (re-run the installer, or in a clone
+              <code>git pull</code> then <code>npm install -g .</code>) and
+              <code>Ctrl+X v</code> / <code>/voice</code> works with no login.
+            </div>
+          </section>
+
+          <section class="section" id="voice">
+            <p class="kicker">[03] voice</p>
+            <h2>Talk to it like a JARVIS.</h2>
+            <p class="sub">
+              Press <code class="ic">Ctrl+X v</code> (or run <code class="ic">/voice</code>)
+              and speak naturally. The header shows <strong>◉ listening</strong>,
+              <strong>◉ working</strong> or <strong>◉ speaking</strong>. Replies are
+              spoken aloud and printed in the activity log.
+            </p>
+
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>Say or type</th>
+                    <th>What happens</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>Ctrl+X v</code> / <code>/voice</code></td>
+                    <td>Toggle voice on or off</td>
+                  </tr>
+                  <tr>
+                    <td><code>hey aevora, open downloads</code></td>
+                    <td>Wake-word prefix is stripped; the rest is handled normally</td>
+                  </tr>
+                  <tr>
+                    <td><code>voice off</code> · <code>stop listening</code> · <code>stand by</code> · <code>goodbye</code></td>
+                    <td>JARVIS-style standby: turns the microphone off</td>
+                  </tr>
+                  <tr>
+                    <td><code>voice on</code> · <code>start listening</code> · <code>listen to me</code></td>
+                    <td>Starts listening again</td>
+                  </tr>
+                  <tr>
+                    <td><code>be quiet</code> · <code>silence</code> · <code>stop talking</code> · <code>quiet</code></td>
+                    <td>Stops the current spoken reply</td>
+                  </tr>
+                  <tr>
+                    <td><code>/say &lt;text&gt;</code> or <code>say &lt;text&gt;</code></td>
+                    <td>Makes AEVORA speak any text on demand</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="mini">
+              <strong>Platforms.</strong> Speech recognition uses the built-in Windows
+              <code>System.Speech</code> recognizer (nothing to install) and stays open
+              in the background. On macOS/Linux, speech <em>input</em> is Windows-only;
+              typed input works everywhere, and spoken replies use <code>say</code> /
+              <code>spd-say</code> / <code>espeak</code>. If the microphone never hears
+              you, allow desktop apps in Windows Settings → Privacy &amp; security →
+              Microphone. After AEVORA speaks, it ignores input for a moment (echo
+              guard) so it does not hear itself.
+            </p>
+          </section>
+
+          <section class="section" id="actions">
+            <p class="kicker">[04] local actions</p>
+            <h2>What it can do without a brain.</h2>
+            <p class="sub">
+              These run instantly and offline through PowerShell on Windows (local
+              system actions are tuned for Windows; on macOS/Linux the TUI, checks,
+              timers, math, opening URLs, speech output and AI brain work, with shell
+              commands going through <code class="ic">/bin/sh</code>).
+            </p>
+
+            <h3>Time, math, weather, clipboard</h3>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>Say or type</th><th>Result</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>what time is it</code></td><td>Current time, spoken</td></tr>
+                  <tr><td><code>what's the date today</code></td><td>Today's date, spoken</td></tr>
+                  <tr><td><code>what is 12 * (3 + 4)</code> · <code>what's 10 times 10</code></td><td>Safe arithmetic — + − × ÷, parentheses, powers (^), mod, pi, sqrt; word forms like "times", "divided by", "plus"</td></tr>
+                  <tr><td><code>weather in London</code></td><td>Live conditions from wttr.in (needs network)</td></tr>
+                  <tr><td><code>copy hello world to clipboard</code></td><td>Puts text on the clipboard</td></tr>
+                  <tr><td><code>what's in my clipboard</code></td><td>Reads the clipboard back</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>System control &amp; info</h3>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>Say or type</th><th>Result</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>lock the computer</code></td><td>Locks the workstation</td></tr>
+                  <tr><td><code>take a screenshot</code></td><td>Saves a screenshot</td></tr>
+                  <tr><td><code>volume up</code> · <code>volume down</code> · <code>mute</code></td><td>Adjusts system volume</td></tr>
+                  <tr><td><code>sleep the computer</code> · <code>restart</code> · <code>shut down</code></td><td>Asks confirm / cancel first, then runs</td></tr>
+                  <tr><td><code>cancel shutdown</code></td><td>Aborts a pending shutdown / restart</td></tr>
+                  <tr><td><code>battery</code> · <code>what's my battery</code></td><td>Battery percentage</td></tr>
+                  <tr><td><code>disk space</code> · <code>ram</code> · <code>memory</code></td><td>Free disk / memory summary</td></tr>
+                  <tr><td><code>my ip</code> · <code>who am i</code> · <code>system info</code></td><td>IP address, current user, OS / CPU / RAM / uptime</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Open apps, folders and websites</h3>
+            <div class="examples">
+              <code>open downloads</code>
+              <code>open desktop</code>
+              <code>open notepad</code>
+              <code>open calculator</code>
+              <code>open vs code</code>
+              <code>open chrome</code>
+              <code>open settings</code>
+              <code>open github</code>
+              <code>open youtube search lofi</code>
+              <code>open https://example.com</code>
+            </div>
+
+            <h3>Files &amp; shell</h3>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>Say or type</th><th>Result</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>create folder notes on desktop</code></td><td>Makes the folder</td></tr>
+                  <tr><td><code>create file todo.txt with content buy milk</code></td><td>Creates a file with text</td></tr>
+                  <tr><td><code>write hello world to notes.txt</code> · <code>append done to notes.txt</code></td><td>Replaces or appends text</td></tr>
+                  <tr><td><code>read notes.txt</code></td><td>Shows the first lines</td></tr>
+                  <tr><td><code>list files in downloads</code></td><td>Lists a folder (depth 1, up to 60 entries)</td></tr>
+                  <tr><td><code>search for invoice in documents</code></td><td>Recursive name search (depth 3, up to 30 results)</td></tr>
+                  <tr><td><code>delete old.txt</code> · <code>delete folder notes on desktop</code></td><td>Asks confirm / cancel first; protected folders are refused</td></tr>
+                  <tr><td><code>run git status</code> · <code>git status</code></td><td>Explicit shell command — output is summarized and logged</td></tr>
+                  <tr><td><code>powershell: Get-Process | Sort-Object CPU -Descending | Select-Object -First 5</code></td><td>Forces any raw command</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Timers &amp; reminders</h3>
+            <div class="examples">
+              <code>set a timer for 5 minutes</code>
+              <code>set a timer for 1 hour 30 minutes</code>
+              <code>remind me in 90 seconds to check the oven</code>
+              <code>remind me to call mom in 2 hours</code>
+            </div>
+            <p class="mini">
+              Units: seconds, minutes, hours, days, weeks. When time is up, AEVORA
+              announces it and writes it to the activity log.
+            </p>
+          </section>
+
+          <section class="section" id="brains">
+            <p class="kicker">[05] ai brains</p>
+            <h2>Bring your own brain.</h2>
+            <p class="sub">
+              Anything local actions do not recognise is handed to an AI brain. In
+              <code class="ic">auto</code> mode AEVORA uses the first available brain in
+              this order: <strong>API key → Grok CLI → Codex CLI</strong>. Force one with
+              <code class="ic">AEVORA_BRAIN=auto|api|grok|codex|off</code>.
+            </p>
+
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>Variable</th><th>Purpose</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>AEVORA_BRAIN</code></td><td><code>auto</code> (default), <code>api</code>, <code>grok</code>, <code>codex</code>, or <code>off</code></td></tr>
+                  <tr><td><code>AEVORA_LLM_API_KEY</code></td><td>Key for any OpenAI-compatible endpoint (aliases: <code>AEVORA_LLM_KEY</code>, <code>AEVORA_API_KEY</code>)</td></tr>
+                  <tr><td><code>AEVORA_LLM_URL</code></td><td>Chat-completions URL (alias: <code>AEVORA_LLM_BASE_URL</code>); defaults to OpenAI</td></tr>
+                  <tr><td><code>AEVORA_LLM_MODEL</code></td><td>Model name; defaults per provider (e.g. <code>gpt-4o-mini</code>)</td></tr>
+                  <tr><td><code>OPENAI_API_KEY</code> · <code>OPENROUTER_API_KEY</code> · <code>GROQ_API_KEY</code> · <code>DEEPSEEK_API_KEY</code> · <code>GEMINI_API_KEY</code></td><td>Provider shortcuts — detected automatically</td></tr>
+                  <tr><td><code>GROK_PATH</code> · <code>CODEX_PATH</code></td><td>Override the CLI binary location</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p class="os-label">PowerShell — force the API brain</p>
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>environment</span>
+                <button type="button" class="copy" data-copy="#g-brain">Copy</button>
+              </div>
+              <pre><code id="g-brain">$env:AEVORA_BRAIN = "api"
+$env:AEVORA_LLM_URL = "https://api.openai.com/v1/chat/completions"
+$env:AEVORA_LLM_API_KEY = "sk-..."
+$env:AEVORA_LLM_MODEL = "gpt-4o-mini"
+aevora</code></pre>
+            </div>
+
+            <p class="sub">
+              <strong>How the loop works.</strong> The brain replies in JSON with a
+              spoken <code class="ic">reply</code>, an optional shell
+              <code class="ic">command</code>, and <code class="ic">final</code> when it
+              is done. AEVORA runs the command (60 s timeout, output capped), feeds the
+              output back, and repeats — up to 6 steps. Dangerous commands are paused
+              until you say <strong>confirm</strong>; hard-blocked commands are refused
+              and the brain is told why. No brain configured? Local actions still work;
+              use <code class="ic">/model</code> to see what is active.
+            </p>
+          </section>
+
+          <section class="section" id="safety">
+            <p class="kicker">[06] safety</p>
+            <h2>It asks before it bites.</h2>
+            <p class="sub">
+              Any action judged risky — shutdown, restart, sleep, deleting a file or
+              folder, or a risky command proposed by the AI brain — is paused and shown
+              in the log. Reply with one word:
+            </p>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>Decision</th><th>Accepted replies</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Confirm</strong></td><td><code>confirm</code>, <code>yes</code>, <code>yeah</code>, <code>yep</code>, <code>yup</code>, <code>do it</code>, <code>proceed</code>, <code>go ahead</code>, <code>ok</code>, <code>sure</code>, <code>run it</code>, <code>affirmative</code>, <code>please do</code>, <code>i confirm</code></td></tr>
+                  <tr><td><strong>Cancel</strong></td><td><code>cancel</code>, <code>no</code>, <code>nope</code>, <code>nah</code>, <code>abort</code>, <code>never mind</code>, <code>don't</code>, <code>stop</code>, <code>forget it</code>, <code>negative</code>, <code>no thanks</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="sub">
+              <strong>Hard-blocked</strong> (never run, even after confirm): disk
+              formatting and partitioning (<code class="ic">format</code>,
+              <code class="ic">format-volume</code>, <code class="ic">diskpart</code>,
+              <code class="ic">clear-disk</code>, <code class="ic">initialize-disk</code>,
+              <code class="ic">remove-partition</code>, <code class="ic">format C:</code>),
+              recursive deletes of drive roots, Windows/system folders, the home or
+              profile root, and piping downloads into shells. Protected folders (Desktop,
+              Documents, Downloads, Pictures, Music, Videos, …) cannot be deleted as
+              direct targets.
+            </p>
+            <p class="mini">
+              Commands time out after 60 s and output is capped at 128 KB, so a runaway
+              process cannot flood your terminal. Detached actions (opening apps, URLs,
+              screenshots) return immediately.
+            </p>
+          </section>
+
+          <section class="section" id="commands">
+            <p class="kicker">[07] commands</p>
+            <h2>Slash commands &amp; keys.</h2>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>Command</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>/run [config] [flags]</code></td><td>Run checks (default: session config, else <code>aevora.json</code>)</td></tr>
+                  <tr><td><code>/list [config]</code></td><td>List checks without running them</td></tr>
+                  <tr><td><code>/use &lt;config&gt;</code></td><td>Use a config for the rest of the session</td></tr>
+                  <tr><td><code>/init [file]</code></td><td>Create a starter <code>aevora.json</code></td></tr>
+                  <tr><td><code>/new</code></td><td>New chat (<code>Ctrl+X n</code>)</td></tr>
+                  <tr><td><code>/history</code></td><td>Browse &amp; resume older chats (<code>Ctrl+X h</code>) — auto-titled from your first request, saved in <code>~/.aevora/history.json</code></td></tr>
+                  <tr><td><code>/switch</code></td><td>Cycle through saved chats (<code>Ctrl+X l</code>)</td></tr>
+                  <tr><td><code>/rename &lt;title&gt;</code></td><td>Rename the current chat</td></tr>
+                  <tr><td><code>/model</code></td><td>Show the active AI brain (<code>Ctrl+X m</code>)</td></tr>
+                  <tr><td><code>/editor</code></td><td>Open session config in <code>$EDITOR</code> (<code>Ctrl+X e</code>)</td></tr>
+                  <tr><td><code>/stash</code></td><td>Stash / restore the current prompt (<code>Ctrl+X s</code>)</td></tr>
+                  <tr><td><code>/skills</code></td><td>List skills — placeholder (<code>Ctrl+X k</code>)</td></tr>
+                  <tr><td><code>/voice</code></td><td>Toggle voice mode (<code>Ctrl+X v</code>)</td></tr>
+                  <tr><td><code>/say &lt;text&gt;</code></td><td>Speak text aloud</td></tr>
+                  <tr><td><code>/move &lt;dir&gt;</code></td><td>Move to another project dir</td></tr>
+                  <tr><td><code>/account</code></td><td>Account status; also <code>login &lt;key&gt;</code>, <code>logout</code>, <code>signup</code>, <code>sync</code> (optional)</td></tr>
+                  <tr><td><code>/signup</code></td><td>Open the official website (guide + signup)</td></tr>
+                  <tr><td><code>/guide</code> · <code>/website</code> · <code>/docs</code></td><td>Aliases for opening the official website</td></tr>
+                  <tr><td><code>/version</code></td><td>Show version</td></tr>
+                  <tr><td><code>/clear</code></td><td>Clear the activity log</td></tr>
+                  <tr><td><code>/help</code></td><td>Show help</td></tr>
+                  <tr><td><code>/quit</code> / <code>/exit</code></td><td>Exit AEVORA</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mini">
+              Leader key: <code>Ctrl+X</code> then <code>l</code>=switch,
+              <code>h</code>=history, <code>n</code>=new, <code>m</code>=model,
+              <code>e</code>=editor, <code>s</code>=stash, <code>k</code>=skills,
+              <code>v</code>=voice. Run flags:
+              <code>--bail</code>, <code>--filter &lt;regex&gt;</code>,
+              <code>--concurrency &lt;n&gt;</code>, <code>--timeout &lt;ms&gt;</code>.
+              You can also say most of these in plain English: "run the checks", "list
+              checks", "new chat", "switch chat", "chat history", "resume my last chat",
+              "rename this chat to …", "brain", "open editor", "stash prompt", "skills",
+              "clear the log", "help", "voice off", "quit".
+            </p>
+          </section>
+
+          <section class="section" id="checks">
+            <p class="kicker">[08] checks harness</p>
+            <h2>Declarative checks.</h2>
+            <p class="sub">
+              Write your checks in <code class="ic">aevora.json</code> and run them with
+              <code class="ic">aevora aevora.json</code> or <code class="ic">/run</code>
+              from the TUI. You get a clean colored report and a meaningful exit code.
+            </p>
+
+            <div class="snippet">
+              <div class="snippet-top">
+                <span>aevora.json</span>
+                <button type="button" class="copy" data-copy="#g-json">Copy</button>
+              </div>
+              <pre><code id="g-json">{
+  "timeoutMs": 15000,
+  "concurrency": 2,
+  "tasks": [
+    { "name": "node is available", "command": "node --version" },
+    {
+      "name": "version looks valid",
+      "command": "node -e \"console.log(process.version)\"",
+      "expectStdout": { "matches": "^v\\d+\\.\\d+" }
+    },
+    {
+      "name": "env is forwarded",
+      "command": "node -e \"console.log(process.env.MODE)\"",
+      "env": { "MODE": "ci" },
+      "expectStdout": "ci"
+    },
+    { "name": "disabled for now", "command": "echo later", "skip": true }
+  ]
+}</code></pre>
+            </div>
+
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr><th>Task field</th><th>Meaning</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>name</code>, <code>command</code></td><td>Required — shown in the report and the shell command to run</td></tr>
+                  <tr><td><code>expectExitCode</code></td><td>A number or array of acceptable exit codes (default <code>0</code>)</td></tr>
+                  <tr><td><code>expectStdout</code>, <code>expectStderr</code></td><td>A substring, or <code>{ "contains": "…", "matches": "regex" }</code></td></tr>
+                  <tr><td><code>cwd</code>, <code>env</code>, <code>timeoutMs</code>, <code>skip</code></td><td>Working directory, extra env vars, per-task timeout, skip flag</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mini">
+              Top level: <code>tasks</code> (required), <code>timeoutMs</code> (default
+              30000), <code>concurrency</code> (default 1), <code>shell</code>. CLI flags:
+              <code>-c/--config</code>, <code>--json</code>, <code>--no-color</code>,
+              <code>--bail</code>, <code>--filter</code>, <code>-v/--verbose</code>,
+              <code>--list</code>. Exit codes: <code>0</code> all passed,
+              <code>1</code> a check failed, <code>2</code> usage/config error.
+            </p>
+          </section>
+
+          <section class="section" id="troubleshooting">
+            <p class="kicker">[09] troubleshooting</p>
+            <h2>If something is off.</h2>
+
+            <div class="faq">
+              <details open>
+                <summary>"aevora" is not recognized / command not found</summary>
+                <div class="faq-body">
+                  Open a <strong>new</strong> terminal after installing. If it still is
+                  missing, run <code>npm prefix -g</code> and add that folder (on
+                  macOS/Linux: that folder's <code>bin</code> subfolder) to PATH. The
+                  one-line installer puts the app in <code>%LOCALAPPDATA%\AEVORA</code>
+                  (Windows) or <code>~/.aevora</code> (macOS/Linux).
+                </div>
+              </details>
+              <details>
+                <summary>The installer fails</summary>
+                <div class="faq-body">
+                  Check that <code>node -v</code> is 18 or newer, and that you can reach
+                  github.com / codeload.github.com. As a fallback, clone the repo and run
+                  <code>npm install -g .</code> directly from it.
+                </div>
+              </details>
+              <details>
+                <summary>Voice does not start or hears nothing</summary>
+                <div class="faq-body">
+                  Speech recognition is Windows-only (built-in
+                  <code>System.Speech</code>). On Windows, allow microphone access under
+                  Settings → Privacy &amp; security → Microphone → let desktop apps
+                  access the microphone, and make sure a default input device is set.
+                  <code>/say &lt;text&gt;</code> still speaks on every platform. If you
+                  saw "Sign in to use voice", you are running an old build — update.
+                </div>
+              </details>
+              <details>
+                <summary>No AI brain / "no brain" message</summary>
+                <div class="faq-body">
+                  Run <code>/model</code> to see what is detected. Install the Grok CLI
+                  or Codex CLI on PATH, or set <code>AEVORA_LLM_API_KEY</code> (plus
+                  optional <code>AEVORA_LLM_URL</code> / <code>AEVORA_LLM_MODEL</code>).
+                  To disable the brain entirely, set <code>AEVORA_BRAIN=off</code>.
+                </div>
+              </details>
+              <details>
+                <summary>Weather fails</summary>
+                <div class="faq-body">
+                  Weather is fetched live from wttr.in, so it needs a working internet
+                  connection. Everything else local runs offline.
+                </div>
+              </details>
+              <details>
+                <summary>The website did not open on first run</summary>
+                <div class="faq-body">
+                  Type <code>/signup</code> or <code>/guide</code>, or say
+                  <code>"guide"</code>. Check that the URL is reachable:
+                  <code>https://alviya-fatima.github.io/AEVORA/</code>. Override it with
+                  the <code>AEVORA_SITE_URL</code> (or
+                  <code>AEVORA_SIGNUP_URL</code>) environment variable.
+                </div>
+              </details>
+              <details>
+                <summary>Account, login key, and sync</summary>
+                <div class="faq-body">
+                  The account is optional. Create a login key in your AEVORA account
+                  on the official website, then run
+                  <code>/account login &lt;key&gt;</code>. When
+                  <code>AEVORA_API_URL</code> points at the website API the key is
+                  validated first; it is then saved in
+                  <code>~/.aevora/account.json</code> along with your account email.
+                  <code>/account sync</code> is coming soon.
+                </div>
+              </details>
+            </div>
+          </section>
+        </main>
+
+        <footer class="foot">
+          <span class="foot-brand">AEVORA</span>
+          <span class="foot-meta">MIT · v0.3.0</span>
+          <span class="foot-links">
+            <a href="./">Home</a>
+            <a href="guide.html">Guide</a>
+            <a href="signup.html">Signup</a>
+            <a href="https://github.com/alviya-fatima/AEVORA">Source</a>
+            <a href="https://github.com/alviya-fatima/AEVORA#readme">Docs</a>
+          </span>
+        </footer>
+      </div>
+    </div>
+
+    <script src="site.js"></script>
+  </body>
+</html>

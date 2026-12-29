@@ -71,6 +71,9 @@ Write-Host ""
 Info "Installed! Open a new terminal and run:"
 Write-Host "    aevora --version" -ForegroundColor Green
 Write-Host "    aevora" -ForegroundColor Green
+Write-Host ""
+Write-Host "Official website & guide: https://alviya-fatima.github.io/AEVORA/" -ForegroundColor Cyan
+Write-Host "The first time you run aevora it opens the site automatically (voice needs no account)." -ForegroundColor DarkGray
 
 if (-not (Get-Command aevora -ErrorAction SilentlyContinue)) {
   Write-Host ""

@@ -68,6 +68,8 @@ printf '\n'
 info "Installed! Open a new terminal and run:"
 printf '    aevora --version\n'
 printf '    aevora\n'
+printf '\nOfficial website & guide: https://alviya-fatima.github.io/AEVORA/\n'
+printf 'The first time you run aevora it opens the site automatically (voice needs no account).\n'
 
 GLOBAL_PREFIX="$(npm prefix -g 2>/dev/null || true)"
 if ! command -v aevora >/dev/null 2>&1 && [ -n "$GLOBAL_PREFIX" ]; then

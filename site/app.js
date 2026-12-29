@@ -14,6 +14,10 @@
   const handleEl = document.getElementById("handle");
   const passEl = document.getElementById("passphrase");
 
+  if (!form || !statusEl || !result || !tokenEl || !copyBtn || !submitBtn || !emailEl || !handleEl || !passEl) {
+    return;
+  }
+
   function setStatus(text, tone) {
     statusEl.textContent = text;
     statusEl.className = "status-line" + (tone ? " " + tone : "");
