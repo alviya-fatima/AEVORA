@@ -1,9 +1,18 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { Send, Square, Paperclip, Search } from 'lucide-react';
+import { Send, Square, Paperclip, Search, X, Loader2, Mic } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore, generateId } from '../../lib/store';
 import { streamChat, streamResearch } from '../../lib/sse';
-import { fetchSavings } from '../../lib/api';
+import { fetchSavings, uploadChatAttachments } from '../../lib/api';
+import {
+  cacheAttachmentImage,
+  displayContentForAttachments,
+  formatBytes,
+  imagesForAttachments,
+  toMessageAttachment,
+  withAttachmentContext,
+} from '../../lib/attachments';
+import type { UploadedChatAttachment } from '../../lib/attachments';
 import { listConnectors, getSyncStatus } from '../../lib/connectors-api';
 import { serializeToolCallArguments } from '../../lib/tool-call';
 import {
@@ -13,14 +22,26 @@ import {
 } from '../../lib/chat-telemetry';
 import { MicButton } from './MicButton';
 import { useSpeech } from '../../hooks/useSpeech';
+import { useVoiceMode } from '../../hooks/useVoiceMode';
+import { useTtsStore } from '../../lib/tts';
+import { useVoiceModeStore } from '../../lib/voice-mode';
 import type {
   ChatMessage,
+  MessageAttachment,
   MessageTelemetry,
   ResearchSearchTrace,
   ResearchSource,
   TokenUsage,
   ToolCallInfo,
 } from '../../types';
+
+const MAX_PENDING_FILES = 8;
+const MAX_PENDING_FILE_BYTES = 25 * 1024 * 1024;
+
+interface PendingFile {
+  id: string;
+  file: File;
+}
 
 // While Deep Research is toggled on, poll connected sources for sync
 // progress so we can surface "Searching over N items — sync in progress"
@@ -82,7 +103,11 @@ function useResearchCorpusSync(enabled: boolean): {
 
 export function InputArea() {
   const [input, setInput] = useState('');
+  const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -91,6 +116,9 @@ export function InputArea() {
   const streamState = useAppStore((s) => s.streamState);
   const messages = useAppStore((s) => s.messages);
   const speechEnabled = useAppStore((s) => s.settings.speechEnabled);
+  const voiceWakeEnabled = useAppStore((s) => s.settings.voiceWakeEnabled);
+  const ttsState = useTtsStore((s) => s.state);
+  const voiceModeActive = useVoiceModeStore((s) => s.active);
   const maxTokens = useAppStore((s) => s.settings.maxTokens);
   const temperature = useAppStore((s) => s.settings.temperature);
   const createConversation = useAppStore((s) => s.createConversation);
@@ -172,35 +200,100 @@ export function InputArea() {
     resetStream();
   }, [resetStream]);
 
-  const sendMessage = useCallback(async () => {
-    const content = input.trim();
-    if (!content || streamState.isStreaming) return;
+  const addFiles = useCallback(
+    (fileList: FileList | File[] | null) => {
+      const incoming = Array.from(fileList ?? []);
+      if (incoming.length === 0 || uploading || streamState.isStreaming) return;
+      const next = [...pendingFiles];
+      for (const file of incoming) {
+        if (file.size > MAX_PENDING_FILE_BYTES) {
+          toast.error(`${file.name} is larger than 25 MB`);
+          continue;
+        }
+        if (next.length >= MAX_PENDING_FILES) {
+          toast.error(`You can attach up to ${MAX_PENDING_FILES} files per message`);
+          break;
+        }
+        if (file.size === 0) {
+          toast.error(`${file.name} is empty`);
+          continue;
+        }
+        if (next.some((p) => p.file.name === file.name && p.file.size === file.size)) {
+          continue;
+        }
+        next.push({ id: generateId(), file });
+      }
+      if (next.length !== pendingFiles.length) setPendingFiles(next);
+    },
+    [pendingFiles, uploading, streamState.isStreaming],
+  );
+
+  const removePendingFile = useCallback((id: string) => {
+    setPendingFiles((prev) => prev.filter((p) => p.id !== id));
+  }, []);
+
+  const sendMessage = useCallback(async (overrideText?: string) => {
+    const content = (overrideText ?? input).trim();
+    const filesToAttach = pendingFiles;
+    if ((!content && filesToAttach.length === 0) || streamState.isStreaming || uploading) return;
     if (!selectedModel) {
       toast.error('Pick a model first (⌘K)');
       return;
     }
 
-    setInput('');
+    let uploaded: UploadedChatAttachment[] = [];
+    if (filesToAttach.length > 0) {
+      setUploading(true);
+      try {
+        uploaded = await uploadChatAttachments(filesToAttach.map((p) => p.file));
+      } catch (err: any) {
+        toast.error(err?.message || 'Failed to upload attachments', { duration: 8000 });
+        setUploading(false);
+        return;
+      }
+      setUploading(false);
+      setPendingFiles([]);
+    }
+
+    if (overrideText === undefined) setInput('');
 
     let convId = activeId;
     if (!convId) {
       convId = createConversation(selectedModel);
     }
 
+    const messageAttachments: MessageAttachment[] | undefined =
+      uploaded.length > 0
+        ? uploaded.map((item) => {
+            cacheAttachmentImage(item.id, item.image_base64);
+            return toMessageAttachment(item);
+          })
+        : undefined;
+    const displayContent = displayContentForAttachments(content, messageAttachments);
+
     const userMsg: ChatMessage = {
       id: generateId(),
       role: 'user',
-      content,
+      content: displayContent,
       timestamp: Date.now(),
+      attachments: messageAttachments,
     };
     addMessage(convId, userMsg);
 
-    // Build API messages before adding assistant placeholder
+    // Build API messages before adding assistant placeholder. Attachment text is
+    // folded into the content so every engine (including the agent loop and
+    // Deep Research) sees it; images ride along separately for vision models.
     const currentMessages = useAppStore.getState().messages;
-    const apiMessages = currentMessages.map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
+    const apiMessages = currentMessages.map((m) => {
+      const apiMessage: { role: string; content: string; images?: string[] } = {
+        role: m.role,
+        content: withAttachmentContext(m.content, m.attachments),
+      };
+      const images = imagesForAttachments(m.attachments);
+      if (images.length > 0) apiMessage.images = images;
+      return apiMessage;
+    });
+    const researchInput = withAttachmentContext(content, messageAttachments);
 
     const assistantMsg: ChatMessage = {
       id: generateId(),
@@ -242,19 +335,20 @@ export function InputArea() {
       activeToolCalls: [],
       content: '',
     });
+    const logPreview = displayContent;
     useAppStore.getState().addLogEntry({
       timestamp: Date.now(),
       level: 'info',
       category: 'chat',
       message: deepResearch
-        ? `Research: "${content.slice(0, 80)}${content.length > 80 ? '...' : ''}"`
-        : `Request: "${content.slice(0, 80)}${content.length > 80 ? '...' : ''}" → ${selectedModel}`,
+        ? `Research: "${logPreview.slice(0, 80)}${logPreview.length > 80 ? '...' : ''}"`
+        : `Request: "${logPreview.slice(0, 80)}${logPreview.length > 80 ? '...' : ''}" → ${selectedModel}`,
     });
 
     try {
       if (deepResearch) {
         for await (const ev of streamResearch(
-          content,
+          researchInput,
           selectedModel,
           controller.signal,
         )) {
@@ -533,6 +627,8 @@ export function InputArea() {
     }
   }, [
     input,
+    pendingFiles,
+    uploading,
     activeId,
     selectedModel,
     streamState.isStreaming,
@@ -546,12 +642,55 @@ export function InputArea() {
     maxTokens,
   ]);
 
+  // Hands-free voice: say "voice" to arm, speak commands normally, "stop" to
+  // exit. While a reply is streaming or being read aloud only "stop" is
+  // honored so the microphone does not feed the AI's own voice back as input.
+  const voiceBusy = streamState.isStreaming || ttsState !== 'idle';
+
+  const handleVoiceStop = useCallback(() => {
+    useTtsStore.getState().stop();
+    stopStreaming();
+    useVoiceModeStore.getState().setActive(false);
+  }, [stopStreaming]);
+
+  const handleVoiceCommand = useCallback(
+    (text: string) => {
+      void sendMessage(text);
+    },
+    [sendMessage],
+  );
+
+  const {
+    supported: voiceSupported,
+    error: voiceError,
+    toggle: toggleVoiceMode,
+  } = useVoiceMode({
+    enabled: voiceWakeEnabled,
+    busy: voiceBusy,
+    onCommand: handleVoiceCommand,
+    onStop: handleVoiceStop,
+  });
+
+  useEffect(() => {
+    if (voiceError) toast.error(voiceError, { duration: 8000 });
+  }, [voiceError]);
+
+  const prevVoiceActiveRef = useRef(false);
+  useEffect(() => {
+    if (voiceModeActive && !prevVoiceActiveRef.current) {
+      toast.success('Voice mode on — ask a question, or say "Stop"', { duration: 2500 });
+    }
+    prevVoiceActiveRef.current = voiceModeActive;
+  }, [voiceModeActive]);
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
     }
   };
+
+  const canSend = (input.trim().length > 0 || pendingFiles.length > 0) && !uploading;
 
   return (
     <div className="px-4 pb-4 pt-2" style={{ maxWidth: 'var(--chat-max-width)', margin: '0 auto', width: '100%' }}>
@@ -573,6 +712,27 @@ export function InputArea() {
             <Search size={12} />
             Deep Research
           </button>
+          {voiceSupported && voiceWakeEnabled && (
+            <button
+              type="button"
+              onClick={toggleVoiceMode}
+              aria-pressed={voiceModeActive}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-colors cursor-pointer"
+              style={{
+                background: voiceModeActive ? 'var(--color-accent)' : 'transparent',
+                border: `1px solid ${voiceModeActive ? 'var(--color-accent)' : 'var(--color-border)'}`,
+                color: voiceModeActive ? 'var(--color-on-accent)' : 'var(--color-text-tertiary)',
+              }}
+              title={
+                voiceModeActive
+                  ? 'Voice mode is on — say "Stop" or click to turn off'
+                  : 'Hands-free voice — say "voice" to start, or click'
+              }
+            >
+              <Mic size={12} />
+              {voiceModeActive ? 'Voice mode on — say "Stop"' : 'Voice — say "voice"'}
+            </button>
+          )}
         </div>
         {deepResearch && corpusSync.syncing && corpusSync.itemsSynced > 0 && (
           <div
@@ -587,24 +747,114 @@ export function InputArea() {
           </div>
         )}
       </div>
+      {(pendingFiles.length > 0 || uploading) && (
+        <div className="flex flex-wrap items-center gap-1.5 mb-2">
+          {pendingFiles.map((pending) => (
+            <span
+              key={pending.id}
+              className="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 rounded-lg text-[11px] max-w-full"
+              style={{
+                background: 'var(--color-bg-secondary)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text-secondary)',
+              }}
+            >
+              <Paperclip size={11} className="shrink-0" style={{ color: 'var(--color-accent)' }} />
+              <span className="truncate max-w-[180px]" title={pending.file.name}>
+                {pending.file.name}
+              </span>
+              <span className="shrink-0" style={{ color: 'var(--color-text-tertiary)' }}>
+                {formatBytes(pending.file.size)}
+              </span>
+              <button
+                type="button"
+                onClick={() => removePendingFile(pending.id)}
+                disabled={uploading}
+                aria-label={`Remove ${pending.file.name}`}
+                title={`Remove ${pending.file.name}`}
+                className="p-0.5 rounded cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                style={{ color: 'var(--color-text-tertiary)' }}
+              >
+                <X size={11} />
+              </button>
+            </span>
+          ))}
+          {uploading && (
+            <span
+              className="inline-flex items-center gap-1.5 text-[11px] px-1"
+              style={{ color: 'var(--color-text-tertiary)' }}
+            >
+              <Loader2 size={11} className="animate-spin" />
+              Reading files...
+            </span>
+          )}
+        </div>
+      )}
       <div
-        className="flex items-center gap-2 rounded-2xl px-4 py-3 transition-shadow"
+        className="flex items-center gap-1.5 rounded-2xl px-3 py-2.5 transition-shadow"
         style={{
-          background: 'var(--color-input-bg)',
-          border: '1px solid var(--color-input-border)',
+          background: dragActive ? 'var(--color-accent-subtle)' : 'var(--color-input-bg)',
+          border: dragActive
+            ? '1px dashed var(--color-accent)'
+            : '1px solid var(--color-input-border)',
           boxShadow: 'var(--shadow-sm)',
         }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) {
+            e.preventDefault();
+            setDragActive(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setDragActive(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragActive(false);
+          addFiles(e.dataTransfer.files);
+        }}
       >
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            addFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={streamState.isStreaming || modelLoading || uploading}
+          title="Attach files (any type, up to 8 files / 25 MB each)"
+          aria-label="Attach files"
+          className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+          style={{
+            color: pendingFiles.length > 0 ? 'var(--color-accent)' : 'var(--color-text-tertiary)',
+          }}
+        >
+          <Paperclip size={16} />
+        </button>
         <textarea
           ref={textareaRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={selectedModel ? 'Message AEVORA...' : 'Pick a model first (⌘K)...'}
+          placeholder={
+            uploading
+              ? 'Reading files...'
+              : selectedModel
+                ? 'Message AEVORA...'
+                : 'Pick a model first (⌘K)...'
+          }
           rows={1}
           className="flex-1 bg-transparent outline-none resize-none text-sm leading-relaxed"
           style={{ color: 'var(--color-text)', maxHeight: '200px' }}
-          disabled={streamState.isStreaming || modelLoading}
+          disabled={streamState.isStreaming || modelLoading || uploading}
         />
         {isCurrentChatStreaming ? (
           <button
@@ -624,13 +874,13 @@ export function InputArea() {
               reason={micReason}
             />
             <button
-              onClick={sendMessage}
-              disabled={streamState.isStreaming || !input.trim() || modelLoading || !selectedModel}
+              onClick={() => sendMessage()}
+              disabled={streamState.isStreaming || !canSend || modelLoading || !selectedModel}
               title={selectedModel ? 'Send message' : 'Pick a model first (⌘K)'}
               className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-default"
               style={{
-                background: input.trim() ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
-                color: input.trim() ? 'white' : 'var(--color-text-tertiary)',
+                background: canSend ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
+                color: canSend ? 'white' : 'var(--color-text-tertiary)',
               }}
             >
               <Send size={16} />
@@ -641,7 +891,7 @@ export function InputArea() {
       <div className="flex items-center justify-center mt-2 text-[11px]" style={{ color: 'var(--color-text-tertiary)' }}>
         <span>
           <kbd className="font-mono">Enter</kbd> to send &middot;{' '}
-          <kbd className="font-mono">Shift+Enter</kbd> for new line
+          <kbd className="font-mono">Shift+Enter</kbd> for new line &middot; drag &amp; drop files to attach
         </span>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { InputArea } from './InputArea';
 import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
+import { useVoiceModeStore } from '../../lib/voice-mode';
 import { stripThinkTags } from '../../lib/message-text';
 import { Sparkles, PanelRightOpen, PanelRightClose, Database, MessageSquare, X } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
@@ -34,14 +35,16 @@ export function ChatArea() {
   // autoSpokenId fences the message so re-renders cannot repeat it.
   const voiceOutputEnabled = useAppStore((s) => s.settings.voiceOutputEnabled);
   const voiceAutoplay = useAppStore((s) => s.settings.voiceAutoplay);
-  // Probe the backend as soon as voice output is switched on. Without this the
-  // first reply could never autoplay: `available` is only set by ensureHealth,
-  // which until now ran solely from the per-message read-aloud button -- and
-  // that button does not exist until a reply is already on screen.
+  const voiceModeActive = useVoiceModeStore((s) => s.active);
+  // Probe speech output as soon as voice output is switched on, or as soon as
+  // hands-free voice mode starts. Without this the first reply could never
+  // autoplay: `available` is only set by ensureHealth, which until now ran
+  // solely from the per-message read-aloud button -- and that button does not
+  // exist until a reply is already on screen.
   useEffect(() => {
-    if (!voiceOutputEnabled) return;
+    if (!voiceOutputEnabled && !voiceModeActive) return;
     useTtsStore.getState().ensureHealth();
-  }, [voiceOutputEnabled]);
+  }, [voiceOutputEnabled, voiceModeActive]);
 
   // Speak on the falling edge of a stream -- the moment a reply finishes -- and
   // never merely because a finished reply happens to be on screen. Opening the
@@ -62,7 +65,7 @@ export function ChatArea() {
     streamingConversationRef.current = isCurrentChatStreaming ? activeId : null;
 
     if (!justFinished) return;
-    if (!voiceOutputEnabled || !voiceAutoplay) return;
+    if (!voiceModeActive && (!voiceOutputEnabled || !voiceAutoplay)) return;
 
     if (!last || last.role !== 'assistant' || activeId === null) return;
 
@@ -75,7 +78,8 @@ export function ChatArea() {
       const currentTts = useTtsStore.getState();
       const currentLast = app.messages[app.messages.length - 1];
       if (app.activeId !== completedConversationId || app.streamState.isStreaming) return;
-      if (!app.settings.voiceOutputEnabled || !app.settings.voiceAutoplay) return;
+      const modeOn = useVoiceModeStore.getState().active;
+      if (!modeOn && (!app.settings.voiceOutputEnabled || !app.settings.voiceAutoplay)) return;
       if (currentLast?.id !== completedMessageId || currentTts.available !== true) return;
       if (currentTts.autoSpokenId === completedMessageId) return;
 
@@ -84,7 +88,7 @@ export function ChatArea() {
       currentTts.markAutoSpoken(completedMessageId);
       void currentTts.speak(completedMessageId, text);
     });
-  }, [activeId, messages, streamState.isStreaming, isCurrentChatStreaming, voiceOutputEnabled, voiceAutoplay]);
+  }, [activeId, messages, streamState.isStreaming, isCurrentChatStreaming, voiceOutputEnabled, voiceAutoplay, voiceModeActive]);
   const currentStreamContent = isCurrentChatStreaming ? streamState.content : '';
 
   // Check if any data sources are connected

@@ -53,3 +53,55 @@ describe('message text direction', () => {
     expect(html).toContain('<td dir="auto">English</td>');
   });
 });
+
+describe('empty assistant placeholder', () => {
+  it('renders nothing while waiting for the first token', () => {
+    const html = renderToStaticMarkup(
+      <MessageBubble
+        message={{ id: 'm1', role: 'assistant', content: '', timestamp: 0 }}
+        isLive
+      />,
+    );
+    expect(html).toBe('');
+  });
+
+  it('renders a finished assistant reply with its content', () => {
+    const html = render({ role: 'assistant', content: 'Hello there' });
+    expect(html).toContain('Hello there');
+  });
+});
+
+describe('user attachments', () => {
+  it('renders attachment chips next to the message text', () => {
+    const html = render({
+      role: 'user',
+      content: 'Please summarize this',
+      attachments: [
+        {
+          id: 'a1',
+          name: 'report.pdf',
+          size: 2048,
+          mediaType: 'application/pdf',
+          kind: 'text',
+        },
+      ],
+    });
+
+    expect(html).toContain('report.pdf');
+    expect(html).toContain('2 KB');
+    expect(html).toContain('Please summarize this');
+  });
+
+  it('does not render an empty bubble when only files were sent', () => {
+    const html = render({
+      role: 'user',
+      content: '',
+      attachments: [
+        { id: 'a1', name: 'notes.txt', size: 12, mediaType: 'text/plain', kind: 'text' },
+      ],
+    });
+
+    expect(html).toContain('notes.txt');
+    expect(html).not.toContain('dir="auto"');
+  });
+});

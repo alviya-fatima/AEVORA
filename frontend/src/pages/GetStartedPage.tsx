@@ -351,6 +351,28 @@ function SelfHostedView() {
         >
           v2.8
         </span>
+        <p className="text-xs mt-4" style={{ color: 'var(--color-text-tertiary)' }}>
+          Official website:{' '}
+          <a
+            href="https://alviya-fatima.github.io/AEVORA/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2"
+            style={{ color: 'var(--color-accent)' }}
+          >
+            alviya-fatima.github.io/AEVORA
+          </a>
+          {' · '}
+          <a
+            href="https://alviya-fatima.github.io/AEVORA/signup.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2"
+            style={{ color: 'var(--color-accent)' }}
+          >
+            Create account
+          </a>
+        </p>
       </div>
 
       {/* Desktop Download */}

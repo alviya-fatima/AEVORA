@@ -215,6 +215,74 @@ describe('shared voice output', () => {
   });
 });
 
+describe('browser speech fallback', () => {
+  class FakeUtterance {
+    text: string;
+    lang = '';
+    onend: (() => void) | null = null;
+    onerror: ((event: { error?: string }) => void) | null = null;
+    constructor(text: string) {
+      this.text = text;
+    }
+  }
+
+  let spoken: FakeUtterance[];
+  let cancel: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    spoken = [];
+    cancel = vi.fn();
+    vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
+    vi.stubGlobal('speechSynthesis', {
+      speak: (utterance: FakeUtterance) => {
+        spoken.push(utterance);
+      },
+      cancel,
+    });
+  });
+
+  it('uses the browser voice when the backend is unavailable', async () => {
+    synth.mockRejectedValue(new Error('No text-to-speech backend available'));
+
+    await useTtsStore.getState().speak('m1', 'Hallo');
+
+    expect(spoken).toHaveLength(1);
+    expect(spoken[0].text).toBe('Hallo');
+    expect(useTtsStore.getState().state).toBe('speaking');
+    expect(useTtsStore.getState().speakingId).toBe('m1');
+    expect(useTtsStore.getState().error).toBeNull();
+  });
+
+  it('reports speech as available when only the browser voice exists', async () => {
+    health.mockResolvedValue({ available: false });
+
+    await useTtsStore.getState().ensureHealth();
+
+    expect(useTtsStore.getState().available).toBe(true);
+  });
+
+  it('stop() cancels browser speech and returns to idle', async () => {
+    synth.mockRejectedValue(new Error('offline'));
+
+    await useTtsStore.getState().speak('m1', 'Hallo');
+    useTtsStore.getState().stop();
+
+    expect(cancel).toHaveBeenCalled();
+    expect(useTtsStore.getState().state).toBe('idle');
+    expect(useTtsStore.getState().speakingId).toBeNull();
+  });
+
+  it('finishes when the browser utterance ends', async () => {
+    synth.mockRejectedValue(new Error('offline'));
+
+    await useTtsStore.getState().speak('m1', 'Hallo');
+    spoken[0].onend?.();
+
+    expect(useTtsStore.getState().state).toBe('idle');
+    expect(useTtsStore.getState().speakingId).toBeNull();
+  });
+});
+
 describe('autoplay gating', () => {
   it('stays silent when a finished conversation is merely restored', () => {
     expect(

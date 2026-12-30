@@ -54,6 +54,7 @@ def _to_messages(chat_messages) -> list[Message]:
                 ]
                 or None,
                 tool_call_id=m.tool_call_id,
+                images=list(m.images) if getattr(m, "images", None) else None,
             )
         )
     return messages
@@ -162,9 +163,14 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
     engine = request.app.state.engine
     agent = getattr(request.app.state, "agent", None)
     model = request_body.model
+    # Agents only accept plain text input (`agent.run(input_text)`), so an
+    # image-bearing request must take the direct-engine path to keep vision
+    # attachments instead of silently dropping them.
+    has_images = any(bool(getattr(m, "images", None)) for m in request_body.messages)
     use_server_agent = (
         agent is not None
         and not request_body.tools
+        and not has_images
         and (not request_body.stream or bool(getattr(agent, "_tools", None)))
     )
 
@@ -233,6 +239,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
                             ]
                             or None,
                             tool_call_id=getattr(msg, "tool_call_id", None),
+                            images=list(msg.images) if msg.images else None,
                         )
                     )
                 request_body.messages = new_msgs

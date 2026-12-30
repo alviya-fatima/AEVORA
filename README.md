@@ -10,6 +10,8 @@ speech (STT + TTS incl. ElevenLabs), Rust extension, React web GUI and Tauri
 desktop shell, docs and tests - rebranded and tuned as AEVORA.
 
 Official AEVORA website (unchanged): https://alviya-fatima.github.io/AEVORA/
+Create an account: https://alviya-fatima.github.io/AEVORA/signup.html
+Account platform: https://use-aevora.com
 
 ## Quick start
 
@@ -67,6 +69,27 @@ memory, benchmarks and evals work exactly as in the upstream docs under
   of 7-11s on Windows).
 - **Optional Blood sample:** `infra/blood/` contains a small sample and runner
   for the experimental Blood language; AEVORA does not depend on or bundle it.
+- **Chat attachments (any file type):** the Paperclip button in the chat input
+  (or drag & drop onto the input) attaches up to 8 files per message, 25 MB
+  each. Files are uploaded to `POST /v1/chat/attachments`, which extracts text
+  from plain text, code, PDF, DOCX/XLSX/PPTX/ODT/EPUB and ZIP listings, sends
+  images (base64) to vision-capable models, and notes binary files that have no
+  readable text. Extracted text is folded into the message sent to every engine
+  (including the agent loop and Deep Research); image payloads are kept in
+  memory for follow-up turns instead of being persisted to localStorage.
+- **Hands-free voice mode:** with Settings → Speech → Hands-free voice enabled
+  (default true on browsers that support the Web Speech API), say **"voice"**
+  (or click the **Voice** pill next to Deep Research) to turn voice mode on,
+  then speak normally. Each reply is read aloud automatically via backend TTS
+  or the browser's `speechSynthesis` fallback, and the microphone keeps
+  listening for the next command. Say **"stop"** (or "stop listening", "voice
+  off", "stand by") to stop playback/generation and leave voice mode; click the
+  pill to toggle it as well. While AEVORA is streaming or speaking, only the
+  standalone stop phrases are accepted so its own voice is not fed back as a
+  command. The wake/stop parser lives in
+  `frontend/src/lib/voice-wake.ts`; streaming and speaking share the hook
+  `frontend/src/hooks/useVoiceMode.ts`. Chrome/Edge give the best speech
+  recognition support; the first run asks for microphone permission.
 
 ## Legacy harness (archived)
 

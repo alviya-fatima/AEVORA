@@ -115,11 +115,25 @@ export interface LiveEnergyMetrics {
   duration_s: number;
 }
 
+export interface MessageAttachment {
+  id: string;
+  name: string;
+  size: number;
+  mediaType: string;
+  kind?: 'text' | 'image' | 'binary';
+  text?: string;
+  truncated?: boolean;
+  note?: string;
+  // Tiny images only; larger payloads stay in the in-memory cache.
+  imageBase64?: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: number;
+  attachments?: MessageAttachment[];
   toolCalls?: ToolCallInfo[];
   researchTraces?: ResearchSearchTrace[];
   researchSources?: ResearchSource[];

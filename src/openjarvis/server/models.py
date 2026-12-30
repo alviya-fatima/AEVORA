@@ -19,6 +19,9 @@ class ChatMessage(BaseModel):
     name: Optional[str] = None
     tool_calls: Optional[List[Dict[str, Any]]] = None
     tool_call_id: Optional[str] = None
+    # Base64-encoded images for vision-capable engines (attached via the chat
+    # file picker). Kept optional so existing text-only clients are unchanged.
+    images: Optional[List[str]] = None
 
 
 class ChatCompletionRequest(BaseModel):

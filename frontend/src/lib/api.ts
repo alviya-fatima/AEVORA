@@ -1,4 +1,5 @@
 import type { ModelInfo, SavingsData, ServerInfo } from '../types';
+import type { UploadedChatAttachment } from './attachments';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
 import { serializeToolCallArguments } from './tool-call';
 import { timeZoneHeaders } from './timezone';
@@ -373,6 +374,32 @@ export async function fetchTraces(limit: number = 50): Promise<unknown> {
   const res = await apiFetch(`/v1/traces?limit=${limit}`);
   if (!res.ok) throw new Error(`Failed: ${res.status}`);
   return res.json();
+}
+
+// ---------------------------------------------------------------------------
+// Chat attachments
+// ---------------------------------------------------------------------------
+
+export async function uploadChatAttachments(files: File[]): Promise<UploadedChatAttachment[]> {
+  if (files.length === 0) return [];
+  const formData = new FormData();
+  for (const file of files) formData.append('files', file, file.name);
+  const res = await apiFetch('/v1/chat/attachments', {
+    method: 'POST',
+    body: formData,
+  });
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = typeof body.detail === 'string' ? body.detail : '';
+    } catch {
+      // Keep the status-only message when the body is not JSON.
+    }
+    throw new Error(detail || `Attachment upload failed: ${res.status}`);
+  }
+  const data = (await res.json()) as { files?: UploadedChatAttachment[] };
+  return data.files ?? [];
 }
 
 // ---------------------------------------------------------------------------

@@ -861,6 +861,28 @@ export function SettingsPage() {
                 />
               </button>
             </SettingRow>
+            <SettingRow
+              label="Hands-free voice"
+              description='Say "voice" to talk hands-free; replies play aloud until you say "Stop". Uses browser speech recognition (Chrome/Edge work best).'
+            >
+              <button
+                onClick={() => { updateSettings({ voiceWakeEnabled: !settings.voiceWakeEnabled }); showSaved(); }}
+                className="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
+                style={{
+                  background: settings.voiceWakeEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
+                }}
+                aria-pressed={settings.voiceWakeEnabled}
+                title={settings.voiceWakeEnabled ? 'Hands-free voice is on' : 'Hands-free voice is off'}
+              >
+                <span
+                  className="absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform bg-white"
+                  style={{
+                    transform: settings.voiceWakeEnabled ? 'translateX(20px)' : 'translateX(0)',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                  }}
+                />
+              </button>
+            </SettingRow>
             <SettingRow label="Voice" description="Backend and voice used for spoken replies">
               <div className="flex items-center gap-2">
                 <span

@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import { synthesizeSpeech, fetchTtsHealth } from './api';
 import { toSpeakableText } from './message-text';
 
@@ -36,6 +36,29 @@ let controller: AbortController | null = null;
 let token = 0;
 let healthProbe: Promise<void> | null = null;
 
+/**
+ * Browser speech synthesis is the offline fallback for spoken replies when no
+ * backend TTS provider is configured (common for local installs). Guarded so
+ * Node/jsdom test environments without the API fall back to the old behavior.
+ */
+function getBrowserSpeech(): {
+  synth: SpeechSynthesis;
+  Utterance: typeof SpeechSynthesisUtterance;
+} | null {
+  const g = globalThis as unknown as {
+    speechSynthesis?: SpeechSynthesis;
+    SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance;
+  };
+  if (!g.speechSynthesis || typeof g.SpeechSynthesisUtterance === 'undefined') {
+    return null;
+  }
+  return { synth: g.speechSynthesis, Utterance: g.SpeechSynthesisUtterance };
+}
+
+export function browserSpeechAvailable(): boolean {
+  return getBrowserSpeech() !== null;
+}
+
 /** Only a stream ending in the active conversation may trigger autoplay. */
 export function shouldAutoplayFinishedReply(
   previousStreamingConversationId: string | null,
@@ -53,6 +76,14 @@ export function shouldAutoplayFinishedReply(
 }
 
 function teardown(): void {
+  const browserSpeech = getBrowserSpeech();
+  if (browserSpeech) {
+    try {
+      browserSpeech.synth.cancel();
+    } catch {
+      // Browser refused to cancel; nothing else to do.
+    }
+  }
   if (audio) {
     // Detach first: clearing src re-runs the media load algorithm, which fails
     // on an empty source and dispatches an `error` event. With the handler
@@ -74,6 +105,44 @@ function teardown(): void {
   }
 }
 
+function speakWithBrowser(
+  text: string,
+  id: string,
+  mine: number,
+  set: (partial: Partial<TtsStore>) => void,
+): boolean {
+  const browserSpeech = getBrowserSpeech();
+  if (!browserSpeech) return false;
+  try {
+    const utterance = new browserSpeech.Utterance(text);
+    utterance.lang =
+      (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
+    utterance.onend = () => {
+      if (mine !== token) return;
+      teardown();
+      set({ state: 'idle', speakingId: null });
+    };
+    utterance.onerror = (event) => {
+      if (mine !== token) return;
+      // Expected when stop()/teardown cancels the utterance.
+      if (event.error === 'interrupted' || event.error === 'canceled') return;
+      teardown();
+      set({
+        state: 'idle',
+        speakingId: null,
+        error: 'Playback failed',
+        errorId: id,
+      });
+    };
+    browserSpeech.synth.cancel();
+    browserSpeech.synth.speak(utterance);
+    set({ state: 'speaking', speakingId: id });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const useTtsStore = create<TtsStore>((set, get) => ({
   state: 'idle',
   speakingId: null,
@@ -86,12 +155,14 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
     if (healthProbe) return healthProbe;
     healthProbe = fetchTtsHealth()
       .then((health) => {
-        set({ available: health.available });
-        if (!health.available) healthProbe = null;
+        const available = health.available || browserSpeechAvailable();
+        set({ available });
+        if (!available) healthProbe = null;
       })
       .catch(() => {
-        set({ available: false });
-        healthProbe = null;
+        const available = browserSpeechAvailable();
+        set({ available });
+        if (!available) healthProbe = null;
       });
     return healthProbe;
   },
@@ -138,6 +209,7 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
       if (mine !== token) return;
       if (err instanceof DOMException && err.name === 'AbortError') return;
       teardown();
+      if (speakWithBrowser(trimmed, id, mine, set)) return;
       set({
         state: 'idle',
         speakingId: null,
