@@ -1,0 +1,28 @@
+AEVORA
+Copyright 2026 alviya-fatima
+
+This repository adopts and customizes the OpenJarvis codebase:
+
+  OpenJarvis - Personal AI, On Personal Devices
+  https://github.com/open-jarvis/OpenJarvis
+  Copyright OpenJarvis Contributors
+  Developed at Hazy Research and the Scaling Intelligence Lab,
+  Stanford University
+  Licensed under the Apache License, Version 2.0 (see LICENSE)
+
+Modifications for AEVORA include:
+- Python distribution renamed to `aevora`; added `aevora` and `aevora-eval`
+  console entry points alongside the upstream `jarvis` / `openjarvis-eval`
+  commands.
+- AEVORA startup banner, CLI help text, and default assistant identity.
+- Default state directory is now ~/.aevora with AEVORA_HOME / AEVORA_CONFIG
+  overrides (legacy OPENJARVIS_HOME / OPENJARVIS_CONFIG still supported).
+- Upstream OpenJarvis PostHog analytics defaults removed (empty key/host,
+  analytics disabled by default).
+- Update check no longer polls the upstream OpenJarvis PyPI package; added
+  AEVORA_NO_UPDATE_CHECK opt-out.
+- AEVORA ElevenLabs voice styles (female default, male) selectable with
+  AEVORA_VOICE_STYLE=female|male.
+- AEVORA branding in the web/desktop frontend, docs and installer tweaks.
+- The previous zero-dependency TypeScript AEVORA harness is archived under
+  legacy/aevora-ts (MIT licensed).

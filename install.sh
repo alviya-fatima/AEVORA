@@ -37,6 +37,8 @@ if [ -n "$SCRIPT_SOURCE" ] && [ -f "$SCRIPT_SOURCE" ]; then
   CANDIDATE="$(cd "$(dirname "$SCRIPT_SOURCE")" && pwd)"
   if [ -f "$CANDIDATE/package.json" ]; then
     SRC_DIR="$CANDIDATE"
+  elif [ -f "$CANDIDATE/legacy/aevora-ts/package.json" ]; then
+    SRC_DIR="$CANDIDATE/legacy/aevora-ts"
   fi
 fi
 
@@ -51,7 +53,11 @@ if [ -z "$SRC_DIR" ]; then
     || fail "could not download https://codeload.github.com/$REPO/tar.gz/$REF"
   tar -xzf "$TARBALL" -C "$INSTALL_DIR" --strip-components=1 \
     || fail "could not extract downloaded archive"
-  SRC_DIR="$INSTALL_DIR"
+  if [ -f "$INSTALL_DIR/legacy/aevora-ts/package.json" ]; then
+    SRC_DIR="$INSTALL_DIR/legacy/aevora-ts"
+  else
+    SRC_DIR="$INSTALL_DIR"
+  fi
 fi
 
 info "Installing from $SRC_DIR"

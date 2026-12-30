@@ -1,4 +1,5 @@
-# AEVORA installer for Windows PowerShell.
+# AEVORA installer for Windows PowerShell (installs the legacy zero-dependency
+# TypeScript TUI from legacy/aevora-ts; see README.md for the new Python stack).
 #
 # Usage (one line):
 #   irm https://raw.githubusercontent.com/alviya-fatima/AEVORA/main/install.ps1 | iex
@@ -42,9 +43,14 @@ try {
   Remove-Item -Force $zip -ErrorAction SilentlyContinue
 }
 
-$src = Get-ChildItem -Path $InstallDir -Directory |
+$src = Get-ChildItem -Path $InstallDir -Directory -Recurse -Filter "aevora-ts" |
   Where-Object { Test-Path (Join-Path $_.FullName "package.json") } |
   Select-Object -First 1
+if (-not $src) {
+  $src = Get-ChildItem -Path $InstallDir -Directory |
+    Where-Object { Test-Path (Join-Path $_.FullName "package.json") } |
+    Select-Object -First 1
+}
 if (-not $src -and (Test-Path (Join-Path $InstallDir "package.json"))) {
   $src = Get-Item $InstallDir
 }
