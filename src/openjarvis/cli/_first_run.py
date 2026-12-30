@@ -1,18 +1,17 @@
-"""Bare-`jarvis` first-run guard.
+"""Bare-``aevora`` first-run guard.
 
-When the user types ``jarvis`` with no subcommand, route them to the
-chat command if a config exists, otherwise into the init wizard with
-the ``--from-bare-jarvis`` flag (which lets init suppress the
-launch-chat prompt and auto-confirm downstream questions).
+When the user types ``aevora`` with no subcommand, open the full-screen
+terminal workspace if a config already exists.  On a non-interactive stdin
+(scripts, pipes, test runners) fall back to the classic chat REPL so piped
+input keeps working.  Without a config, enter the init wizard with
+``--from-bare-jarvis``.
 
-On an interactive terminal, bare ``jarvis`` opens the model picker first
-(unless ``JARVIS_SKIP_MODEL_PICK=1``). Use ``jarvis --pick-model`` to
-force the picker even when that env is set.
+Explicit ``aevora --pick-model`` still opens the classic chat model picker
+before the conversation, matching the pre-workspace behavior.
 """
 
 from __future__ import annotations
 
-import os
 import sys
 from typing import TYPE_CHECKING
 
@@ -22,27 +21,39 @@ if TYPE_CHECKING:
     import click
 
 
+def _is_interactive_tty() -> bool:
+    try:
+        return bool(sys.stdin.isatty() and sys.stdout.isatty())
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
 def check_and_route(ctx: click.Context) -> None:
     """Called from the root group when no subcommand is invoked.
 
     Returns None and does nothing if a subcommand is being invoked
-    (the user typed something specific like ``jarvis ask``).
+    (the user typed something specific like ``aevora ask``).
     """
     if ctx.invoked_subcommand is not None:
         return
 
     # Late imports to avoid circular import with cli/__init__.py.
-    from openjarvis.cli.chat_cmd import chat as chat_cmd
     from openjarvis.cli.init_cmd import init as init_cmd
 
-    if _cfg.DEFAULT_CONFIG_PATH.exists():
-        pick_bare = bool(getattr(ctx, "obj", None) and ctx.obj.get("pick_model_bare"))
-        skip = (os.environ.get("JARVIS_SKIP_MODEL_PICK", "") or "").strip().lower() in (
-            "1",
-            "true",
-            "yes",
-        )
-        use_pick = pick_bare or (sys.stdin.isatty() and not skip)
-        ctx.invoke(chat_cmd, pick_model=use_pick)
-    else:
+    if not _cfg.DEFAULT_CONFIG_PATH.exists():
         ctx.invoke(init_cmd, from_bare_jarvis=True)
+        return
+
+    pick_bare = bool(getattr(ctx, "obj", None) and ctx.obj.get("pick_model_bare"))
+    if pick_bare:
+        from openjarvis.cli.chat_cmd import chat as chat_cmd
+
+        ctx.invoke(chat_cmd, pick_model=True)
+    elif _is_interactive_tty():
+        from openjarvis.cli.workspace import workspace as workspace_cmd
+
+        ctx.invoke(workspace_cmd)
+    else:
+        from openjarvis.cli.chat_cmd import chat as chat_cmd
+
+        ctx.invoke(chat_cmd, pick_model=False)

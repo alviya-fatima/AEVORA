@@ -1,0 +1,68 @@
+/// Small Blood sample for AEVORA infrastructure.
+///
+/// Mirrors how the Python CLI routes a bare `aevora` invocation and checks a
+/// gateway URL plus a health response without touching the network.
+namespace aevora
+
+@derive(Copy, std.Eq)
+pub enum Surface {
+    Init,
+    Chat,
+    Workspace,
+}
+
+@derive(Copy, std.Eq)
+pub struct Health {
+    code: u16,
+    ok: bool,
+}
+
+priv fn choose_surface(has_config: bool, interactive: bool, pick_model: bool) -> Surface {
+    if !has_config {
+        .Init
+    } else if pick_model {
+        .Chat
+    } else if interactive {
+        .Workspace
+    } else {
+        .Chat
+    }
+}
+
+priv fn endpoint_url(host: str, port: u16) -> str {
+    "http://$host:$port"
+}
+
+priv fn health_from_code(code: u16) -> Health {
+    Health { code, ok: code >= 200 && code < 400 }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("AEVORA Blood sample OK\n")?
+}
+
+test "bare aevora opens workspace on a tty" {
+    assert choose_surface(true, true, false) == .Workspace
+}
+
+test "pick-model keeps classic chat" {
+    assert choose_surface(true, true, true) == .Chat
+}
+
+test "non-tty falls back to classic chat" {
+    assert choose_surface(true, false, false) == .Chat
+}
+
+test "first run initializes" {
+    assert choose_surface(false, true, false) == .Init
+}
+
+test "endpoint url" {
+    assert endpoint_url("127.0.0.1", 8000) == "http://127.0.0.1:8000"
+}
+
+test "health status" {
+    let ok = health_from_code(200)
+    assert ok.ok && ok.code == 200
+    assert !health_from_code(503).ok
+}

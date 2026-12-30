@@ -1,4 +1,4 @@
-"""Tests for bare ``jarvis`` routing with model picker."""
+"""Tests for bare ``aevora`` routing with model picker and workspace."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import pytest
 from openjarvis.cli._first_run import check_and_route
 from openjarvis.cli.chat_cmd import chat as chat_cmd
 from openjarvis.cli.init_cmd import init as init_cmd
+from openjarvis.cli.workspace import workspace as workspace_cmd
 from openjarvis.core import config as _cfg
 
 
@@ -20,23 +21,38 @@ def config_path(tmp_path, monkeypatch: pytest.MonkeyPatch):
     return path
 
 
-def test_check_and_route_enables_picker_on_tty(config_path) -> None:
+def test_check_and_route_opens_workspace_on_tty(config_path) -> None:
     ctx = MagicMock()
     ctx.invoked_subcommand = None
     ctx.obj = {}
-    with patch("sys.stdin.isatty", return_value=True):
+    with (
+        patch("sys.stdin.isatty", return_value=True),
+        patch("sys.stdout.isatty", return_value=True),
+    ):
+        check_and_route(ctx)
+    ctx.invoke.assert_called_once_with(workspace_cmd)
+
+
+def test_check_and_route_pick_model_flag_uses_classic_picker(config_path) -> None:
+    ctx = MagicMock()
+    ctx.invoked_subcommand = None
+    ctx.obj = {"pick_model_bare": True}
+    with (
+        patch("sys.stdin.isatty", return_value=True),
+        patch("sys.stdout.isatty", return_value=True),
+    ):
         check_and_route(ctx)
     ctx.invoke.assert_called_once_with(chat_cmd, pick_model=True)
 
 
-def test_check_and_route_skips_picker_with_env(
-    config_path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("JARVIS_SKIP_MODEL_PICK", "1")
+def test_check_and_route_non_tty_falls_back_to_classic_chat(config_path) -> None:
     ctx = MagicMock()
     ctx.invoked_subcommand = None
     ctx.obj = {}
-    with patch("sys.stdin.isatty", return_value=True):
+    with (
+        patch("sys.stdin.isatty", return_value=False),
+        patch("sys.stdout.isatty", return_value=False),
+    ):
         check_and_route(ctx)
     ctx.invoke.assert_called_once_with(chat_cmd, pick_model=False)
 

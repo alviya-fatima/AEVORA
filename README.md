@@ -23,7 +23,7 @@ uv sync --extra server    # add --extra dev for tests; --group desktop-native bu
 uv run aevora --help      # or the upstream alias: uv run jarvis --help
 uv run aevora init        # detect hardware + write ~/.aevora/config.toml
 uv run aevora doctor      # check the install
-uv run aevora chat        # start chatting
+uv run aevora             # open the terminal workspace (or: uv run aevora chat)
 uv run aevora gui         # browser GUI (starts API server + frontend)
 ```
 
@@ -57,6 +57,16 @@ memory, benchmarks and evals work exactly as in the upstream docs under
 - **GitHub Pages:** `site/` and `.github/workflows/pages.yml` are AEVORA's
   existing website deploy; the upstream mkdocs Pages workflow was dropped so it
   cannot overwrite the AEVORA site.
+- **Terminal workspace:** on an interactive terminal, bare `aevora` opens a
+  full-screen prompt_toolkit workspace (header, scrollable conversation, status
+  bar, `/help` slash commands, `!command` shell, tool confirmations). Session
+  setup runs in a background thread; the classic streaming REPL stays available
+  as `aevora chat` (also used for non-TTY input and `aevora --pick-model`).
+- **Faster CLI startup:** Click commands are imported lazily, so `--version`
+  and `--help` no longer import the full agent/tool stack (roughly 0.6s instead
+  of 7-11s on Windows).
+- **Optional Blood sample:** `infra/blood/` contains a small sample and runner
+  for the experimental Blood language; AEVORA does not depend on or bundle it.
 
 ## Legacy harness (archived)
 

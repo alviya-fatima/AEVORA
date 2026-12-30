@@ -2,12 +2,312 @@
 
 from __future__ import annotations
 
+import logging
 import sys
+from typing import Any
 
 import click
 
 import openjarvis
-from openjarvis.cli.scan_cmd import scan
+
+logger = logging.getLogger(__name__)
+
+# Commands are imported only when invoked.  Keeping this table static means
+# ``aevora --help`` and ``aevora --version`` do not pay for importing the whole
+# CLI graph (OpenAI SDK, agents, tools, speech, ...).
+_LAZY_COMMANDS: dict[str, tuple[str, str, str]] = {
+    "init": ("openjarvis.cli.init_cmd", "init", "Initialize AEVORA configuration."),
+    "ask": ("openjarvis.cli.ask", "ask", "Ask a single question and exit."),
+    "chat": (
+        "openjarvis.cli.chat_cmd",
+        "chat",
+        "Start the classic interactive chat REPL.",
+    ),
+    "workspace": (
+        "openjarvis.cli.workspace",
+        "workspace",
+        "Open the full-screen AEVORA terminal workspace.",
+    ),
+    "serve": (
+        "openjarvis.cli.serve",
+        "serve",
+        "Start the OpenAI-compatible AEVORA API server.",
+    ),
+    "model": ("openjarvis.cli.model", "model", "Manage and inspect models."),
+    "memory": (
+        "openjarvis.cli.memory_cmd",
+        "memory",
+        "Manage the memory index and stored memories.",
+    ),
+    "mine": (
+        "openjarvis.cli.mine_cmd",
+        "mine",
+        "Mine and extract knowledge from local files.",
+    ),
+    "pearl": (
+        "openjarvis.cli.pearl_cmd",
+        "pearl",
+        "Personal extraction and retrieval layer.",
+    ),
+    "telemetry": (
+        "openjarvis.cli.telemetry_cmd",
+        "telemetry",
+        "Inspect or manage local telemetry.",
+    ),
+    "bench": ("openjarvis.cli.bench_cmd", "bench", "Run and manage benchmarks."),
+    "channel": (
+        "openjarvis.cli.channel_cmd",
+        "channel",
+        "Send messages and manage channels.",
+    ),
+    "channels": (
+        "openjarvis.cli.channels_cmd",
+        "channels",
+        "List and manage channel backends.",
+    ),
+    "scheduler": (
+        "openjarvis.cli.scheduler_cmd",
+        "scheduler",
+        "Create and manage scheduled tasks.",
+    ),
+    "doctor": (
+        "openjarvis.cli.doctor_cmd",
+        "doctor",
+        "Diagnose engine, model, and configuration issues.",
+    ),
+    "agents": ("openjarvis.cli.agent_cmd", "agent", "Inspect and manage agents."),
+    "workflow": (
+        "openjarvis.cli.workflow_cmd",
+        "workflow",
+        "Run and manage workflows.",
+    ),
+    "skill": ("openjarvis.cli.skill_cmd", "skill", "Inspect and manage skills."),
+    "start": (
+        "openjarvis.cli.daemon_cmd",
+        "start",
+        "Start AEVORA background services.",
+    ),
+    "stop": (
+        "openjarvis.cli.daemon_cmd",
+        "stop",
+        "Stop AEVORA background services.",
+    ),
+    "restart": (
+        "openjarvis.cli.daemon_cmd",
+        "restart",
+        "Restart AEVORA background services.",
+    ),
+    "status": (
+        "openjarvis.cli.daemon_cmd",
+        "status",
+        "Show AEVORA background service status.",
+    ),
+    "vault": (
+        "openjarvis.cli.vault_cmd",
+        "vault",
+        "Manage secrets in the local vault.",
+    ),
+    "add": (
+        "openjarvis.cli.add_cmd",
+        "add",
+        "Add a model, MCP server, or integration.",
+    ),
+    "operators": (
+        "openjarvis.cli.operators_cmd",
+        "operators",
+        "Inspect and manage operators.",
+    ),
+    "eval": ("openjarvis.cli.eval_cmd", "eval_group", "Run and manage evaluations."),
+    "host": (
+        "openjarvis.cli.host_cmd",
+        "host",
+        "Inspect and manage the local host runtime.",
+    ),
+    "quickstart": (
+        "openjarvis.cli.quickstart_cmd",
+        "quickstart",
+        "Run the guided AEVORA quickstart.",
+    ),
+    "optimize": (
+        "openjarvis.cli.optimize_cmd",
+        "optimize_group",
+        "Run optimization workflows.",
+    ),
+    "feedback": (
+        "openjarvis.cli.feedback_cmd",
+        "feedback_group",
+        "Submit and inspect feedback.",
+    ),
+    "compose": (
+        "openjarvis.cli.compose_cmd",
+        "compose",
+        "Compose and run multi-step setups.",
+    ),
+    "gateway": (
+        "openjarvis.cli.gateway_cmd",
+        "gateway",
+        "Run the AEVORA gateway.",
+    ),
+    "gui": ("openjarvis.cli.gui_cmd", "gui", "Launch the AEVORA desktop GUI."),
+    "tool": (
+        "openjarvis.cli.tool_cmd",
+        "tool",
+        "List, inspect, and test tools.",
+    ),
+    "registry": (
+        "openjarvis.cli.registry_cmd",
+        "registry",
+        "Inspect registered models and components.",
+    ),
+    "config": (
+        "openjarvis.cli.config_cmd",
+        "config",
+        "Show or edit AEVORA configuration.",
+    ),
+    "connect": (
+        "openjarvis.cli.connect_cmd",
+        "connect",
+        "Connect external providers and services.",
+    ),
+    "digest": (
+        "openjarvis.cli.digest_cmd",
+        "digest",
+        "Display and play the morning digest.",
+    ),
+    "scan": (
+        "openjarvis.cli.scan_cmd",
+        "scan",
+        "Audit your environment for privacy and security risks.",
+    ),
+    "deep-research-setup": (
+        "openjarvis.cli.deep_research_setup_cmd",
+        "deep_research_setup",
+        "Configure deep research ingestion (embeddings).",
+    ),
+    "research": (
+        "openjarvis.cli.deep_research_setup_cmd",
+        "deep_research_setup",
+        "Configure deep research ingestion (embeddings).",
+    ),
+    "self-update": (
+        "openjarvis.cli.self_update_cmd",
+        "self_update",
+        "Update AEVORA to the latest version.",
+    ),
+    "_bootstrap": (
+        "openjarvis.cli._bootstrap",
+        "bootstrap_cmd",
+        "Bootstrap AEVORA runtime components.",
+    ),
+    "auth": (
+        "openjarvis.cli.auth_cmd",
+        "auth",
+        "Manage gateway authentication.",
+    ),
+    "tunnel": (
+        "openjarvis.cli.tunnel_cmd",
+        "tunnel",
+        "Expose the local gateway through a tunnel.",
+    ),
+}
+
+# Optional commands may be unavailable when their extra dependencies are not
+# installed.  They are skipped (rather than crashing the CLI) on import error.
+_OPTIONAL_COMMANDS = {
+    "auth",
+    "tunnel",
+    "deep-research-setup",
+    "research",
+}
+_HIDDEN_COMMANDS = {"_bootstrap"}
+
+
+class _LazyCommandMap(dict):
+    """Mapping that resolves a lazy command only when it is accessed."""
+
+    def __init__(self, group: "_LazyGroup") -> None:
+        super().__init__()
+        self._group = group
+
+    def __getitem__(self, key: str) -> Any:
+        if not dict.__contains__(self, key):
+            command = self._group._load_lazy_command(key)
+            if command is None:
+                raise KeyError(key)
+        return dict.__getitem__(self, key)
+
+    def get(self, key: str, default: Any = None) -> Any:
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __contains__(self, key: object) -> bool:
+        return dict.__contains__(self, key) or (
+            isinstance(key, str) and key in self._group._lazy_commands
+        )
+
+
+class _LazyGroup(click.Group):
+    """Click group that imports subcommands on first use."""
+
+    def __init__(
+        self,
+        *args: Any,
+        lazy_commands: dict[str, tuple[str, str, str]] | None = None,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self._lazy_commands = dict(lazy_commands or {})
+        self.commands = _LazyCommandMap(self)
+
+    def _load_lazy_command(self, name: str) -> Any | None:
+        if dict.__contains__(self.commands, name):
+            return dict.__getitem__(self.commands, name)
+        entry = self._lazy_commands.get(name)
+        if entry is None:
+            return None
+        module_name, attr_name, _help_text = entry
+        try:
+            import importlib
+
+            module = importlib.import_module(module_name)
+            command = getattr(module, attr_name)
+        except Exception as exc:
+            if name in _OPTIONAL_COMMANDS:
+                logger.debug("Optional command %s unavailable: %s", name, exc)
+                return None
+            raise
+        dict.__setitem__(self.commands, name, command)
+        return command
+
+    def get_command(self, ctx: click.Context, cmd_name: str) -> Any | None:
+        command = dict.get(self.commands, cmd_name)
+        if command is not None:
+            return command
+        if cmd_name in self._lazy_commands:
+            return self._load_lazy_command(cmd_name)
+        return None
+
+    def list_commands(self, ctx: click.Context) -> list[str]:
+        names = set(dict.keys(self.commands)) | set(self._lazy_commands)
+        return sorted(names)
+
+    def format_commands(self, ctx: click.Context, formatter: Any) -> None:
+        rows: list[tuple[str, str]] = []
+        for name in self.list_commands(ctx):
+            if name in _HIDDEN_COMMANDS:
+                continue
+            loaded = dict.get(self.commands, name)
+            if loaded is not None:
+                if getattr(loaded, "hidden", False):
+                    continue
+                help_text = loaded.get_short_help_str(limit=80)
+            else:
+                help_text = self._lazy_commands[name][2]
+            rows.append((name, help_text))
+        if rows:
+            formatter.write_dl(rows)
 
 
 def _invoked_command(argv: list[str]) -> str:
@@ -31,11 +331,19 @@ def _should_skip_update_check(ctx: click.Context, argv: list[str]) -> bool:
     """Return true for commands whose diagnostics should remain local-only."""
     if "--research" in argv:
         return True
+    if ctx.invoked_subcommand == "workspace":
+        return True
     return ctx.invoked_subcommand == "scan" and "--data-boundaries" in argv
 
 
 @click.group(
+    cls=_LazyGroup,
+    lazy_commands=_LAZY_COMMANDS,
     help="AEVORA - local-first personal AI assistant",
+    epilog=(
+        "Run 'aevora' to open the terminal workspace. "
+        "Type /help inside the workspace for commands."
+    ),
     invoke_without_command=True,
 )
 @click.version_option(version=openjarvis.__version__, prog_name="aevora")
@@ -47,7 +355,7 @@ def _should_skip_update_check(ctx: click.Context, argv: list[str]) -> bool:
     is_flag=True,
     default=False,
     help=(
-        "Bare ``aevora``: force interactive model list "
+        "Bare ``aevora``: open the classic chat model picker "
         "(overrides JARVIS_SKIP_MODEL_PICK)."
     ),
 )
@@ -63,13 +371,12 @@ def cli(ctx: click.Context, verbose: bool, quiet: bool, pick_model_bare: bool) -
     setup_logging(verbose=verbose, quiet=quiet)
 
     # Check for updates on interactive commands. The banner is noise in
-    # demo recordings of ``jarvis ask --research``, so skip it whenever
-    # the research flag is in argv (cheap argv sniff — Click hasn't
+    # demo recordings of ``aevora ask --research``, so skip it whenever
+    # the research flag is in argv (cheap argv sniff - Click hasn't
     # parsed the subcommand's args yet at this point). Also skip
-    # ``jarvis scan --data-boundaries`` because it is intended to be a
-    # local application-data diagnostic with no outbound calls.
-    import sys
-
+    # ``aevora scan --data-boundaries`` because it is intended to be a
+    # local application-data diagnostic with no outbound calls, and skip
+    # ``aevora workspace`` because its full-screen UI must not be disturbed.
     skip_update_check = _should_skip_update_check(ctx, sys.argv[1:])
     if not quiet and ctx.invoked_subcommand and not skip_update_check:
         import threading
@@ -78,8 +385,8 @@ def cli(ctx: click.Context, verbose: bool, quiet: bool, pick_model_bare: bool) -
 
         # Run the PyPI version poll off the hot path: on a cache miss it does
         # a blocking urlopen (up to 3s) that otherwise delays every command,
-        # notably `jarvis serve` startup (#263). It's best-effort and never
-        # raises, and the nudge prints to stderr, so a daemon thread is safe —
+        # notably `aevora serve` startup (#263). It's best-effort and never
+        # raises, and the nudge prints to stderr, so a daemon thread is safe -
         # for long-lived commands (serve) it finishes; for short commands that
         # exit first, the check is simply skipped this run (same as a miss).
         threading.Thread(
@@ -88,124 +395,15 @@ def cli(ctx: click.Context, verbose: bool, quiet: bool, pick_model_bare: bool) -
             daemon=True,
         ).start()
 
-    # First-run guard — routes bare `jarvis` to chat or init.
+    # First-run guard - routes bare `aevora` to the workspace or init.
     if ctx.invoked_subcommand is None:
         from openjarvis.cli._first_run import check_and_route
 
         check_and_route(ctx)
 
 
-cli.add_command(scan, "scan")
-if not _DATA_BOUNDARY_BOOTSTRAP:
-    from openjarvis.cli._bootstrap import bootstrap_cmd
-    from openjarvis.cli.add_cmd import add
-    from openjarvis.cli.agent_cmd import agent
-    from openjarvis.cli.ask import ask
-    from openjarvis.cli.bench_cmd import bench
-    from openjarvis.cli.channel_cmd import channel
-    from openjarvis.cli.channels_cmd import channels
-    from openjarvis.cli.chat_cmd import chat
-    from openjarvis.cli.compose_cmd import compose
-    from openjarvis.cli.config_cmd import config
-    from openjarvis.cli.connect_cmd import connect
-    from openjarvis.cli.daemon_cmd import restart, start, status, stop
-    from openjarvis.cli.digest_cmd import digest
-    from openjarvis.cli.doctor_cmd import doctor
-    from openjarvis.cli.eval_cmd import eval_group
-    from openjarvis.cli.feedback_cmd import feedback_group
-    from openjarvis.cli.gateway_cmd import gateway
-    from openjarvis.cli.gui_cmd import gui
-    from openjarvis.cli.host_cmd import host
-    from openjarvis.cli.init_cmd import init
-    from openjarvis.cli.memory_cmd import memory
-    from openjarvis.cli.mine_cmd import mine
-    from openjarvis.cli.model import model
-    from openjarvis.cli.operators_cmd import operators
-    from openjarvis.cli.optimize_cmd import optimize_group
-    from openjarvis.cli.pearl_cmd import pearl
-    from openjarvis.cli.quickstart_cmd import quickstart
-    from openjarvis.cli.registry_cmd import registry
-    from openjarvis.cli.scheduler_cmd import scheduler
-    from openjarvis.cli.self_update_cmd import self_update
-    from openjarvis.cli.serve import serve
-    from openjarvis.cli.skill_cmd import skill
-    from openjarvis.cli.telemetry_cmd import telemetry
-    from openjarvis.cli.tool_cmd import tool
-    from openjarvis.cli.vault_cmd import vault
-    from openjarvis.cli.workflow_cmd import workflow
-
-    cli.add_command(init, "init")
-    cli.add_command(ask, "ask")
-    cli.add_command(chat, "chat")
-    cli.add_command(serve, "serve")
-    cli.add_command(model, "model")
-    cli.add_command(memory, "memory")
-    cli.add_command(mine, "mine")
-    cli.add_command(pearl, "pearl")
-    cli.add_command(telemetry, "telemetry")
-    cli.add_command(bench, "bench")
-    cli.add_command(channel, "channel")
-    cli.add_command(channels, "channels")
-    cli.add_command(scheduler, "scheduler")
-    cli.add_command(doctor, "doctor")
-    cli.add_command(agent, "agents")
-    cli.add_command(workflow, "workflow")
-    cli.add_command(skill, "skill")
-    cli.add_command(start, "start")
-    cli.add_command(stop, "stop")
-    cli.add_command(restart, "restart")
-    cli.add_command(status, "status")
-    cli.add_command(vault, "vault")
-    cli.add_command(add, "add")
-    cli.add_command(operators, "operators")
-    cli.add_command(eval_group, "eval")
-    cli.add_command(host, "host")
-    cli.add_command(quickstart, "quickstart")
-    cli.add_command(optimize_group, "optimize")
-    cli.add_command(feedback_group, "feedback")
-    cli.add_command(compose, "compose")
-    cli.add_command(gateway, "gateway")
-    cli.add_command(gui, "gui")
-    cli.add_command(tool, "tool")
-    cli.add_command(registry, "registry")
-    cli.add_command(config, "config")
-    cli.add_command(connect, "connect")
-    cli.add_command(digest, "digest")
-
-    # Deep Research setup pulls the ingestion pipeline (embeddings/numpy). Guard
-    # it so an import-time dependency failure cannot take down the whole CLI.
-    try:
-        from openjarvis.cli.deep_research_setup_cmd import deep_research_setup
-
-        cli.add_command(deep_research_setup, "deep-research-setup")
-        cli.add_command(deep_research_setup, "research")
-    except Exception as _dr_exc:
-        import logging as _logging
-
-        _logging.getLogger(__name__).debug(
-            "deep-research command unavailable: %s", _dr_exc
-        )
-    cli.add_command(self_update, "self-update")
-    cli.add_command(bootstrap_cmd, "_bootstrap")
-
-    # Gateway CLI commands (lazy import to avoid pulling starlette)
-    try:
-        from openjarvis.cli.auth_cmd import auth
-
-        cli.add_command(auth, "auth")
-    except ImportError:
-        pass
-
-    try:
-        from openjarvis.cli.tunnel_cmd import tunnel
-
-        cli.add_command(tunnel, "tunnel")
-    except ImportError:
-        pass
-
-
 def main() -> None:
-    """Entry point registered as ``jarvis`` console script."""
+    """Entry point registered as ``aevora``/``jarvis`` console scripts."""
     import sys
 
     if sys.platform == "win32":
