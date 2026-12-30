@@ -512,7 +512,11 @@ def chat(
                     inject_context,
                 )
 
-                if memory_service is not None and hasattr(memory_service, "list_facts"):
+                if memory_service is not None and hasattr(memory_service, "recall"):
+                    facts = memory_service.recall(user_input)
+                elif memory_service is not None and hasattr(
+                    memory_service, "list_facts"
+                ):
                     facts = memory_service.list_facts()
                 else:
                     facts = load_configured_facts(config)

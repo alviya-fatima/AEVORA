@@ -406,6 +406,11 @@ def _ensure_fact_store_backends_registered() -> None:
     """Restore built-in fact-store registrations if a test cleared registries."""
     if not FactStoreRegistry.contains("local"):
         FactStoreRegistry.register_value("local", LocalFactStore)
+    if not FactStoreRegistry.contains("supermemory"):
+        from openjarvis.memory.supermemory import SupermemoryFactStore
+
+        if not FactStoreRegistry.contains("supermemory"):
+            FactStoreRegistry.register_value("supermemory", SupermemoryFactStore)
 
 
 def create_fact_store(
@@ -413,12 +418,16 @@ def create_fact_store(
     *,
     path: str | Path | None = None,
     max_facts: int = 1000,
+    namespace: str | None = None,
+    base_url: str | None = None,
+    api_key: str | None = None,
 ) -> FactStore:
     """Construct a fact store for the configured *backend*.
 
-    Only the ``"local"`` (on-disk JSONL) backend is supported today; the
-    registry-backed constructor exists so additional backends can be added
-    without changing the service or CLI wiring.
+    Supported built-ins are ``"local"`` (on-disk JSONL) and ``"supermemory"``
+    (Supermemory v5 with a local JSONL mirror). The registry-backed
+    constructor lets additional backends be added without changing service
+    or CLI wiring.
     """
     _ensure_fact_store_backends_registered()
     key = (backend or "local").strip().lower()
@@ -426,6 +435,15 @@ def create_fact_store(
         supported = ", ".join(FactStoreRegistry.keys())
         raise ValueError(
             f"Unknown memory backend '{backend}'. Supported backends: {supported}"
+        )
+    if key == "supermemory":
+        return FactStoreRegistry.create(
+            key,
+            path,
+            max_facts=max_facts,
+            namespace=namespace,
+            base_url=base_url,
+            api_key=api_key,
         )
     return FactStoreRegistry.create(key, path, max_facts=max_facts)
 
@@ -446,11 +464,28 @@ def load_configured_facts(config: Any) -> List[Fact]:
         getattr(memory, "backend", "local"),
         path=getattr(memory, "facts_path", None),
         max_facts=getattr(memory, "max_facts", 1000),
+        namespace=getattr(memory, "supermemory_namespace", None),
+        base_url=getattr(memory, "supermemory_base_url", None),
     )
     # This helper feeds short-lived model paths (ask, SDK, system
     # orchestrator). Keep the full list available through FactStore.list() for
     # auditing/CLI use, but never return quarantined facts for model recall.
-    return [fact for fact in store.list() if fact.trusted_for_recall]
+    facts = [fact for fact in store.list() if fact.trusted_for_recall]
+    profile = getattr(store, "profile", None)
+    if callable(profile):
+        try:
+            facts.extend(fact for fact in profile() if fact.trusted_for_recall)
+        except Exception:  # noqa: BLE001 - remote profile is best-effort
+            pass
+    # Dedupe by text while preserving order.
+    seen: set[str] = set()
+    unique: List[Fact] = []
+    for fact in facts:
+        key = fact.text.strip().lower()
+        if key and key not in seen:
+            seen.add(key)
+            unique.append(fact)
+    return unique
 
 
 __all__ = [

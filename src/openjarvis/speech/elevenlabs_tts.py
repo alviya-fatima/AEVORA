@@ -27,6 +27,17 @@ AEVORA_VOICE_STYLES = {
 }
 _DEFAULT_VOICE_ID = AEVORA_VOICE_STYLES["female"]
 
+# Match the legacy AEVORA voice profile: low-latency flash model plus slightly
+# expressive delivery. Without these settings ElevenLabs uses its own defaults,
+# which sounded noticeably flatter/stranger than the legacy harness.
+_DEFAULT_MODEL = "eleven_flash_v2_5"
+_DEFAULT_VOICE_SETTINGS = {
+    "stability": 0.45,
+    "similarity_boost": 0.75,
+    "style": 0.35,
+    "use_speaker_boost": True,
+}
+
 # Kokoro-style IDs ("bm_george", "pf_dora"). SpeechConfig.voice_id defaults to
 # a Kokoro voice, so it can reach this backend; ElevenLabs would 404 on it.
 _KOKORO_VOICE_RE = re.compile(r"^[a-z][fm]_[a-z]+$")
@@ -106,11 +117,16 @@ def _elevenlabs_synthesize(
     api_key: str,
     text: str,
     voice_id: str,
-    model: str = "eleven_multilingual_v2",
+    model: str = _DEFAULT_MODEL,
     output_format: str = "mp3",
     speed: float = 1.0,
 ) -> bytes:
     """Call the ElevenLabs TTS API and return raw audio bytes."""
+    voice_settings = {
+        **_DEFAULT_VOICE_SETTINGS,
+        # ElevenLabs accepts speed in [0.7, 1.2]
+        **({"speed": max(0.7, min(1.2, speed))} if speed != 1.0 else {}),
+    }
     return _request(
         httpx.post,
         f"/text-to-speech/{voice_id}",
@@ -120,12 +136,7 @@ def _elevenlabs_synthesize(
         json={
             "text": text,
             "model_id": model,
-            # ElevenLabs accepts speed in [0.7, 1.2]
-            **(
-                {"voice_settings": {"speed": max(0.7, min(1.2, speed))}}
-                if speed != 1.0
-                else {}
-            ),
+            "voice_settings": voice_settings,
         },
         timeout=120.0,
     )
@@ -143,9 +154,7 @@ class ElevenLabsTTSBackend(TTSBackend):
         self._api_key = _normalize_api_key(
             api_key or os.environ.get("ELEVENLABS_API_KEY", "")
         )
-        self._model = model or os.environ.get(
-            "ELEVENLABS_MODEL", "eleven_multilingual_v2"
-        )
+        self._model = model or os.environ.get("ELEVENLABS_MODEL", _DEFAULT_MODEL)
         style = os.environ.get("AEVORA_VOICE_STYLE", "").strip().lower()
         style_voice = AEVORA_VOICE_STYLES.get(style, "")
         self._voice_id = (

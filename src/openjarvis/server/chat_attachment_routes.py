@@ -176,9 +176,7 @@ def _zip_office_text(data: bytes, ext: str) -> Tuple[str, str]:
             ]
         elif ext == ".xlsx":
             targets = (
-                ["xl/sharedStrings.xml"]
-                if "xl/sharedStrings.xml" in names
-                else []
+                ["xl/sharedStrings.xml"] if "xl/sharedStrings.xml" in names else []
             )
             targets += sorted(
                 name
@@ -243,9 +241,7 @@ def _analyze_file(
 ) -> ChatAttachmentInfo:
     ext = _extension(filename)
     media_type = (
-        content_type
-        or mimetypes.guess_type(filename)[0]
-        or "application/octet-stream"
+        content_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
     )
     kind = "text"
     text = ""
@@ -268,9 +264,7 @@ def _analyze_file(
         else:
             text, _ = _zip_office_text(data, ext)
         if not text and not note:
-            note = (
-                f"No extractable text found in this {ext.lstrip('.').upper()} file."
-            )
+            note = f"No extractable text found in this {ext.lstrip('.').upper()} file."
     elif ext == ".zip":
         text, note = _zip_office_text(data, ".zip")
         if not text:
@@ -346,9 +340,7 @@ async def upload_chat_attachments(
                     f"{MAX_FILE_BYTES // (1024 * 1024)} MB attachment limit"
                 ),
             )
-        results.append(
-            _analyze_file(filename, upload.content_type or "", data)
-        )
+        results.append(_analyze_file(filename, upload.content_type or "", data))
     return ChatAttachmentResponse(files=results)
 
 

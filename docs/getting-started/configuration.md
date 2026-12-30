@@ -1161,8 +1161,9 @@ OpenJarvis respects the following environment variables:
 |----------|-------------|
 | `OPENAI_API_KEY` | API key for OpenAI cloud inference. Required for the `cloud` engine with OpenAI models. |
 | `ELEVENLABS_API_KEY` | API key for ElevenLabs cloud text-to-speech. Keep this in the environment of the OpenJarvis process. |
-| `ELEVENLABS_VOICE_ID` | Optional voice ID for ElevenLabs synthesis when no voice ID is supplied. The built-in default is Eldrin (`6WwXjDDEMyNmFG95zycZ`). |
-| `ELEVENLABS_MODEL` | Optional ElevenLabs model override. Defaults to `eleven_multilingual_v2`. |
+| `ELEVENLABS_VOICE_ID` | Optional voice ID for ElevenLabs synthesis when no voice ID is supplied. AEVORA defaults to Sarah (`EXAVITQu4vr4xnSDxMaL`); `AEVORA_VOICE_STYLE=male` selects George. |
+| `ELEVENLABS_MODEL` | Optional ElevenLabs model override. Defaults to `eleven_flash_v2_5` (matches the legacy AEVORA harness). |
+| `WISPR_FLOW_API_KEY` | Optional Wispr Flow API key for cloud speech-to-text. When set, auto STT discovery prefers Wispr Flow over local Whisper. |
 | `ANTHROPIC_API_KEY` | API key for Anthropic cloud inference. Required for the `cloud` engine with Claude models. |
 | `GOOGLE_API_KEY` | API key for Google Gemini inference. Required for the `google` engine. |
 | `MINIMAX_API_KEY` | API key for MiniMax cloud inference. Required for the `cloud` engine with MiniMax models (MiniMax-M3, MiniMax-M2.7, MiniMax-M2.7-highspeed, MiniMax-M2.5, MiniMax-M2.5-highspeed). |
@@ -1182,17 +1183,29 @@ In the desktop app, you can save `ATLASCLOUD_API_KEY` in **Cloud Models** or
 ### ElevenLabs speech output
 
 To select ElevenLabs, set `tts_backend = "elevenlabs"` in `[speech]` and provide
-`ELEVENLABS_API_KEY` in the process environment. To choose a different voice,
-add `voice_id` with an ID available to your account. ElevenLabs [recommends
-Eldrin to replace George](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices),
-which retires on December 31, 2026. If your config explicitly selects George,
-update that ID before the retirement date. [Voice access depends on your
-ElevenLabs plan](https://elevenlabs.io/docs/eleven-creative/voices/voice-library).
+`ELEVENLABS_API_KEY` in the process environment. AEVORA defaults to the female
+Sarah voice (`EXAVITQu4vr4xnSDxMaL`) with `eleven_flash_v2_5` and the legacy
+harness delivery settings (`stability` 0.45, `similarity_boost` 0.75, `style`
+0.35, speaker boost on). Use `AEVORA_VOICE_STYLE=male` for George
+(`JBFqnCBsd6RMkjVDRZzb`), or set `ELEVENLABS_VOICE_ID` / `voice_id` to any
+voice available to your account. [Voice access depends on your ElevenLabs
+plan](https://elevenlabs.io/docs/eleven-creative/voices/voice-library).
 
 When the API key is set, chat and web speech can also select ElevenLabs as a
 fallback if the preferred and other earlier backends are unavailable. That
 fallback uses the built-in voice. Synthesis sends the text being spoken to
 ElevenLabs. Leave the API key unset if you do not want this provider used.
+
+### Wispr Flow speech input
+
+Set `WISPR_FLOW_API_KEY` to use [Wispr Flow](https://api-docs.wisprflow.ai) for
+speech-to-text. Auto discovery prefers it whenever the key is set; otherwise
+select it explicitly with `backend = "wispr-flow"` in `[speech]`. Uploaded audio
+(webm/ogg/mp3/m4a/wav) is converted to 16 kHz mono WAV with `ffmpeg` when
+needed; a WAV-only fallback resamples 16-bit PCM without ffmpeg. Requests are
+sent to `https://platform-api.wisprflow.ai/api/v1/dash/api` with AI-app context
+and up to 100 hotwords from the wake-word vocabulary. Audio is limited to 25 MB
+/ 6 minutes by the provider. Wispr Flow API access is approval-based.
 
 ## Next Steps
 

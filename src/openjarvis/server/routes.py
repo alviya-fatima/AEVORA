@@ -186,7 +186,6 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
             from openjarvis.tools.storage.context import ContextConfig, inject_context
 
             memory_service = getattr(request.app.state, "memory_service", None)
-            facts = memory_service.list_facts() if memory_service is not None else []
 
             # Extract query from the last user message
             query_text = ""
@@ -194,6 +193,15 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
                 if m.role == "user" and m.content:
                     query_text = m.content
                     break
+
+            if memory_service is not None:
+                recall = getattr(memory_service, "recall", None)
+                if callable(recall) and query_text:
+                    facts = await asyncio.to_thread(recall, query_text)
+                else:
+                    facts = memory_service.list_facts()
+            else:
+                facts = []
 
             if query_text:
                 messages = _to_messages(request_body.messages)
@@ -346,27 +354,34 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
     # ``engine.generate()``) both make blocking upstream calls; run them in a
     # worker thread so a slow/wedged non-streaming request can't stall the
     # event loop and every other concurrent request with it.
-    if use_server_agent:
-        response = await asyncio.to_thread(
-            _handle_agent,
-            agent,
-            model,
-            request_body,
-            complexity_info,
-            trace_store=getattr(request.app.state, "trace_store", None),
-            bus=getattr(request.app.state, "bus", None),
-        )
-    else:
-        bus = getattr(request.app.state, "bus", None)
-        response = await asyncio.to_thread(
-            _handle_direct,
-            engine,
-            model,
-            request_body,
-            bus=bus,
-            complexity_info=complexity_info,
-            app_config=config,
-        )
+    try:
+        if use_server_agent:
+            response = await asyncio.to_thread(
+                _handle_agent,
+                agent,
+                model,
+                request_body,
+                complexity_info,
+                trace_store=getattr(request.app.state, "trace_store", None),
+                bus=getattr(request.app.state, "bus", None),
+            )
+        else:
+            bus = getattr(request.app.state, "bus", None)
+            response = await asyncio.to_thread(
+                _handle_direct,
+                engine,
+                model,
+                request_body,
+                bus=bus,
+                complexity_info=complexity_info,
+                app_config=config,
+            )
+    except Exception as exc:
+        from openjarvis.engine._base import EngineConnectionError
+
+        if isinstance(exc, EngineConnectionError):
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise
 
     # Hand the completed exchange to the background memory service.
     _remember_exchange(

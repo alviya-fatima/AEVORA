@@ -994,8 +994,19 @@ def test_elevenlabs_speed_is_clamped():
         _elevenlabs_synthesize("key", "Hello", voice_id="v", speed=1.0)
 
     fast, normal = post.call_args_list
-    assert fast.kwargs["json"]["voice_settings"] == {"speed": 1.2}
-    assert "voice_settings" not in normal.kwargs["json"]
+    fast_settings = fast.kwargs["json"]["voice_settings"]
+    normal_settings = normal.kwargs["json"]["voice_settings"]
+    assert fast_settings["speed"] == 1.2
+    assert "speed" not in normal_settings
+    for key, value in {
+        "stability": 0.45,
+        "similarity_boost": 0.75,
+        "style": 0.35,
+        "use_speaker_boost": True,
+    }.items():
+        assert fast_settings[key] == value
+        assert normal_settings[key] == value
+    assert normal.kwargs["json"]["model_id"] == "eleven_flash_v2_5"
 
 
 def test_elevenlabs_missing_key_raises(monkeypatch):
@@ -1004,6 +1015,7 @@ def test_elevenlabs_missing_key_raises(monkeypatch):
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="ELEVENLABS_API_KEY"):
         ElevenLabsTTSBackend().synthesize("Hello")
+
 
 def test_elevenlabs_aevora_voice_styles(monkeypatch):
     from openjarvis.speech.elevenlabs_tts import (

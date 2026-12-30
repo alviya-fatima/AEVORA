@@ -201,6 +201,8 @@ def _get_fact_store():
         getattr(mem, "backend", "local"),
         path=getattr(mem, "facts_path", "~/.openjarvis/memory_facts.jsonl"),
         max_facts=getattr(mem, "max_facts", 1000),
+        namespace=getattr(mem, "supermemory_namespace", None),
+        base_url=getattr(mem, "supermemory_base_url", None),
     )
 
 

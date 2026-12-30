@@ -18,35 +18,46 @@
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
       "package": "zvariant",
-      "version": "5.12.0",
+      "version": "5.15.2",
       "advisories": [
         "RUSTSEC-2026-0370"
       ],
-      "reason": "Tauri’s Linux notification and single-instance plugins require zbus 5, which still uses the standalone zvariant crate. This is a maintenance notice. Remove the exception when both plugins support zbus 6.",
+      "reason": "Tauri's Linux notification and single-instance plugins require zbus 5, which still uses the standalone zvariant crate. This is a maintenance notice. Remove the exception when both plugins support zbus 6.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0370.html",
       "expires": "2027-01-15"
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
       "package": "zbus_names",
-      "version": "4.3.2",
+      "version": "4.3.5",
       "advisories": [
         "RUSTSEC-2026-0371"
       ],
-      "reason": "Tauri’s Linux notification and single-instance plugins require zbus 5, which still uses the standalone zbus_names crate. This is a maintenance notice. Remove the exception when both plugins support zbus 6.",
+      "reason": "Tauri's Linux notification and single-instance plugins require zbus 5, which still uses the standalone zbus_names crate. This is a maintenance notice. Remove the exception when both plugins support zbus 6.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0371.html",
       "expires": "2027-01-15"
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
       "package": "zvariant_derive",
-      "version": "5.12.0",
+      "version": "5.15.1",
       "advisories": [
         "RUSTSEC-2026-0372"
       ],
-      "reason": "Tauri’s Linux notification and single-instance plugins require zbus 5, which still uses the standalone zvariant_derive crate. This is a maintenance notice. Remove the exception when both plugins support zbus 6.",
+      "reason": "Tauri's Linux notification and single-instance plugins require zbus 5, which still uses the standalone zvariant_derive crate. This is a maintenance notice. Remove the exception when both plugins support zbus 6.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
       "expires": "2027-01-15"
+    },
+    {
+      "lockfile": "rust/Cargo.lock",
+      "package": "eventsource-stream",
+      "version": "0.2.3",
+      "advisories": [
+        "RUSTSEC-2026-0733"
+      ],
+      "reason": "No patched eventsource-stream release exists; 0.2.3 is still the latest published version. rig-core 0.31 uses it for remote SSE responses. Track upstream pull request 10 and upgrade once a fixed release is available.",
+      "upstream": "https://github.com/advisories/RUSTSEC-2026-0733",
+      "expires": "2027-03-25"
     }
   ]
 }

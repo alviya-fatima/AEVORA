@@ -754,3 +754,33 @@
   background: var(--color-accent);
   text-decoration: none;
 }
+
+/* New chat start screen -> conversation workspace handoff. */
+@keyframes chat-start-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes chat-workspace-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes chat-composer-dock {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.chat-start-enter {
+  animation: chat-start-enter 200ms ease-out;
+}
+.chat-workspace-enter {
+  animation: chat-workspace-enter 180ms ease-out;
+}
+.chat-composer-dock {
+  animation: chat-composer-dock 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-start-enter,
+  .chat-workspace-enter,
+  .chat-composer-dock {
+    animation: none;
+  }
+}

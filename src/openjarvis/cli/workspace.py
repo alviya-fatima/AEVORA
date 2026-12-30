@@ -170,9 +170,7 @@ def _format_conversation(
         for raw_line in raw_lines:
             expanded = raw_line.expandtabs(4)
             for chunk in _wrap_line(expanded, usable):
-                lines.append(
-                    [("class:indent", "  "), (f"class:text.{role}", chunk)]
-                )
+                lines.append([("class:indent", "  "), (f"class:text.{role}", chunk)])
         lines.append([("", "")])
     return lines
 
@@ -226,7 +224,7 @@ def run_shell_command(
     try:
         completed = subprocess.run(
             argv,
-            shell=shell,
+            shell=shell,  # nosec B602 - executes user-requested workspace shell command
             executable=executable,
             cwd=str(cwd) if cwd is not None else None,
             stdout=subprocess.PIPE,
@@ -577,9 +575,7 @@ class WorkspaceController:
                 if text.startswith("/"):
                     yield from self._word.get_completions(document, complete_event)
                 else:
-                    yield from self._path.get_completions(
-                        document, complete_event
-                    )
+                    yield from self._path.get_completions(document, complete_event)
 
         self._completer = _MergedCompleter()
 
@@ -614,9 +610,7 @@ class WorkspaceController:
         )
 
         kb = KeyBindings()
-        confirm_active = Condition(
-            lambda: self.state.has_pending_confirmation()
-        )
+        confirm_active = Condition(lambda: self.state.has_pending_confirmation())
 
         @kb.add("y", filter=confirm_active, eager=True)
         def _confirm_yes(event: Any) -> None:
@@ -670,15 +664,11 @@ class WorkspaceController:
 
         @kb.add("pageup", filter=~confirm_active)
         def _page_up(event: Any) -> None:
-            self.state.scroll_by_page(
-                -1, self._conv_total, self._conv_height
-            )
+            self.state.scroll_by_page(-1, self._conv_total, self._conv_height)
 
         @kb.add("pagedown", filter=~confirm_active)
         def _page_down(event: Any) -> None:
-            self.state.scroll_by_page(
-                1, self._conv_total, self._conv_height
-            )
+            self.state.scroll_by_page(1, self._conv_total, self._conv_height)
 
         self._input_buffer = Buffer(
             name="workspace-input",
@@ -696,9 +686,7 @@ class WorkspaceController:
             dont_extend_height=True,
         )
         self._conversation_window = Window(
-            content=FormattedTextControl(
-                self._render_conversation, show_cursor=False
-            ),
+            content=FormattedTextControl(self._render_conversation, show_cursor=False),
             style="class:conversation",
             wrap_lines=False,
             always_hide_cursor=True,
@@ -809,9 +797,7 @@ class WorkspaceController:
         start = max_start if follow else min(max(0, offset), max_start)
         visible = lines[start : start + view_height]
         if not visible:
-            visible = [
-                [("class:text.system", "Starting AEVORA workspace...")]
-            ]
+            visible = [[("class:text.system", "Starting AEVORA workspace...")]]
         fragments: list[tuple[str, str]] = []
         for index, line in enumerate(visible):
             fragments.extend(line)
@@ -896,9 +882,7 @@ class WorkspaceController:
                 "system",
                 "New session started. Ask anything, or type /help.",
             )
-            self.state.set_status(
-                "Ready" if self._engine is not None else "No engine"
-            )
+            self.state.set_status("Ready" if self._engine is not None else "No engine")
             return
         if cmd == "/model":
             self._slash_model(arg)
@@ -932,8 +916,7 @@ class WorkspaceController:
         if cmd == "/voice":
             self.state.add_entry(
                 "system",
-                "Voice mode is available in the classic chat: "
-                "`aevora chat --voice`.",
+                "Voice mode is available in the classic chat: `aevora chat --voice`.",
             )
             return
         if cmd == "/gui":
@@ -964,8 +947,7 @@ class WorkspaceController:
                 engine = self.state.engine_name or "no-engine"
             self.state.add_entry(
                 "system",
-                f"Model: {model}\nEngine: {engine}\n"
-                "Use /model <id> to switch.",
+                f"Model: {model}\nEngine: {engine}\nUse /model <id> to switch.",
             )
             return
         try:
@@ -1015,9 +997,7 @@ class WorkspaceController:
                 "system",
                 "Switched to direct engine mode (tools disabled).",
             )
-            self.state.set_status(
-                "Ready" if self._engine is not None else "No engine"
-            )
+            self.state.set_status("Ready" if self._engine is not None else "No engine")
             return
         if self._engine is None:
             self.state.add_entry(
@@ -1059,9 +1039,7 @@ class WorkspaceController:
             )
         finally:
             self.state.set_busy(False)
-            self.state.set_status(
-                "Ready" if self._engine is not None else "No engine"
-            )
+            self.state.set_status("Ready" if self._engine is not None else "No engine")
 
     def _slash_tools(self, arg: str) -> None:
         if self.state.busy or self.state.initializing:
@@ -1127,14 +1105,10 @@ class WorkspaceController:
             with self.state.lock:
                 self.state.tool_names = old_names
                 self.state._touch()
-            self.state.add_entry(
-                "error", f"Could not update tools: {exc}"
-            )
+            self.state.add_entry("error", f"Could not update tools: {exc}")
         finally:
             self.state.set_busy(False)
-            self.state.set_status(
-                "Ready" if self._engine is not None else "No engine"
-            )
+            self.state.set_status("Ready" if self._engine is not None else "No engine")
 
     def _slash_cd(self, arg: str) -> None:
         if self.state.busy or self.state.initializing:
@@ -1155,9 +1129,7 @@ class WorkspaceController:
         try:
             resolved = target.resolve()
             if not resolved.is_dir():
-                self.state.add_entry(
-                    "error", f"Not a directory: {resolved}"
-                )
+                self.state.add_entry("error", f"Not a directory: {resolved}")
                 return
             os.chdir(resolved)
         except OSError as exc:
@@ -1245,9 +1217,7 @@ class WorkspaceController:
                         agent_context.conversation.add(msg)
                 response = agent.run(user_text, context=agent_context)
                 content = (
-                    response.content
-                    if hasattr(response, "content")
-                    else str(response)
+                    response.content if hasattr(response, "content") else str(response)
                 )
             else:
                 result = engine.generate(history, model=model)
@@ -1258,9 +1228,7 @@ class WorkspaceController:
                 )
             content = str(content or "").strip() or "(empty response)"
             with self.state.lock:
-                self.state.history.append(
-                    Message(role=Role.ASSISTANT, content=content)
-                )
+                self.state.history.append(Message(role=Role.ASSISTANT, content=content))
                 self.state._touch()
             self.state.add_entry("assistant", content)
             _ = system_prompt
@@ -1269,9 +1237,7 @@ class WorkspaceController:
             self.state.add_entry("error", f"{type(exc).__name__}: {exc}")
         finally:
             self.state.set_busy(False)
-            self.state.set_status(
-                "Ready" if self._engine is not None else "No engine"
-            )
+            self.state.set_status("Ready" if self._engine is not None else "No engine")
 
     def _start_shell_job(self, command: str) -> None:
         self.state.add_entry("shell", f"!{command}", follow=True)
@@ -1334,9 +1300,7 @@ class WorkspaceController:
                 if system_prompt:
                     from openjarvis.core.types import Message, Role
 
-                    state.history = [
-                        Message(role=Role.SYSTEM, content=system_prompt)
-                    ]
+                    state.history = [Message(role=Role.SYSTEM, content=system_prompt)]
                 state._touch()
 
             from openjarvis.engine import get_engine
@@ -1609,13 +1573,9 @@ class WorkspaceController:
         return new_tools, mcp_clients
 
     def _confirm(self, prompt: str) -> bool:
-        self.state.add_entry(
-            "system", f"Confirm: {_one_line(prompt, 300)} [y/N]"
-        )
+        self.state.add_entry("system", f"Confirm: {_one_line(prompt, 300)} [y/N]")
         accepted = self.state.request_confirmation(prompt)
-        self.state.add_entry(
-            "system", "Confirmed." if accepted else "Denied."
-        )
+        self.state.add_entry("system", "Confirmed." if accepted else "Denied.")
         return accepted
 
 

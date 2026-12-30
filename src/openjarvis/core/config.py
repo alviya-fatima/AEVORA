@@ -972,7 +972,7 @@ class StorageConfig:
     # Automatic memory service — extracts durable facts from conversations in
     # the background and persists them across sessions (see openjarvis.memory).
     enabled: bool = False  # start the memory service with serve/chat
-    backend: str = "local"  # fact-store backend ("local" = on-disk JSONL)
+    backend: str = "local"  # fact-store backend ("local" | "supermemory")
     extraction_model: str = ""  # model for fact extraction ("" = active model)
     max_facts: int = 1000  # cap on stored facts (oldest evicted past the cap)
     # Seconds to wait at shutdown for queued extractions to finish. Extraction
@@ -981,6 +981,10 @@ class StorageConfig:
     facts_path: str = field(
         default_factory=lambda: str(get_config_dir() / "memory_facts.jsonl")
     )
+    # Supermemory (v5 API) settings used when backend = "supermemory".
+    # The API key is read from SUPERMEMORY_API_KEY (or SUPERMEMORY_KEY).
+    supermemory_namespace: str = "aevora"
+    supermemory_base_url: str = "https://api.supermemory.ai"
 
 
 # Backward-compatibility alias
@@ -1627,7 +1631,8 @@ class OperatorsConfig:
 class SpeechConfig:
     """Speech-to-text settings."""
 
-    backend: str = "auto"  # "auto", "faster-whisper", "openai", "deepgram"
+    # "auto", "wispr-flow", "faster-whisper", "openai", "deepgram"
+    backend: str = "auto"
     model: str = "base"  # Whisper model size: tiny, base, small, medium, large-v3
     language: str = ""  # Empty = auto-detect
     device: str = "auto"  # "auto", "cpu", "cuda"
@@ -2101,9 +2106,11 @@ def load_config(path: Optional[Path] = None) -> JarvisConfig:
     if path is not None:
         config_path = Path(path).expanduser().resolve()
     elif os.environ.get("AEVORA_CONFIG") or os.environ.get("OPENJARVIS_CONFIG"):
-        config_path = Path(
-            os.environ.get("AEVORA_CONFIG") or os.environ["OPENJARVIS_CONFIG"]
-        ).expanduser().resolve()
+        config_path = (
+            Path(os.environ.get("AEVORA_CONFIG") or os.environ["OPENJARVIS_CONFIG"])
+            .expanduser()
+            .resolve()
+        )
     else:
         config_path = get_config_path()
     cfg._config_path = config_path
@@ -2179,7 +2186,54 @@ def load_config(path: Optional[Path] = None) -> JarvisConfig:
     if not config_path.exists() and cfg.security.profile:
         apply_security_profile(cfg.security, cfg.server)
 
+    # First-run auto-configuration: when the user has no config file yet,
+    # prefer a logged-in Grok CLI over a missing local model server, and use
+    # Supermemory automatically when its API key is present. Explicit config
+    # files always win and can opt out with AEVORA_DISABLE_AUTO_CONFIG=1.
+    if (
+        not config_path.exists()
+        and not os.environ.get("AEVORA_DISABLE_AUTO_CONFIG", "").strip()
+    ):
+        _apply_first_run_defaults(cfg)
+
     return cfg
+
+
+def _find_grok_cli_binary() -> str | None:
+    configured = os.environ.get("GROK_CLI_PATH", "").strip()
+    if configured and Path(configured).expanduser().is_file():
+        return str(Path(configured).expanduser())
+    found = shutil.which("grok")
+    if found:
+        return found
+    names = (
+        ("grok.exe", "grok.cmd", "grok.bat", "grok")
+        if platform.system() == "Windows"
+        else ("grok",)
+    )
+    for base in (Path.home() / ".grok" / "bin", Path.home() / ".local" / "bin"):
+        for name in names:
+            candidate = base / name
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
+def _apply_first_run_defaults(cfg: JarvisConfig) -> None:
+    """Fill defaults for a config-less install (does not overwrite user TOML)."""
+    if _find_grok_cli_binary():
+        model = os.environ.get("GROK_CLI_MODEL", "").strip() or "grok-4.7"
+        cfg.engine.default = "grok"
+        cfg.intelligence.default_model = model
+    if (
+        os.environ.get("SUPERMEMORY_API_KEY", "").strip()
+        or os.environ.get("SUPERMEMORY_KEY", "").strip()
+    ):
+        cfg.memory.enabled = True
+        cfg.memory.backend = "supermemory"
+        namespace = os.environ.get("SUPERMEMORY_NAMESPACE", "").strip()
+        if namespace:
+            cfg.memory.supermemory_namespace = namespace
 
 
 # ---------------------------------------------------------------------------
@@ -2373,10 +2427,13 @@ default_backend = "sqlite"
 # `jarvis chat`; manage stored facts with `jarvis memory list` / `clear`.
 [memory]
 enabled = false               # set true to enable the memory service
-backend = "local"             # fact-store backend (local = on-disk JSONL)
+backend = "local"             # "local" (JSONL) or "supermemory" (cloud v5 API)
 extraction_model = ""         # model for fact extraction ("" = active model)
 max_facts = 1000              # cap on stored facts
 shutdown_timeout = 30.0       # seconds to finish pending extractions on exit
+# Supermemory backend (set SUPERMEMORY_API_KEY or SUPERMEMORY_KEY in env):
+# supermemory_namespace = "aevora"
+# supermemory_base_url = "https://api.supermemory.ai"
 
 [tools.mcp]
 enabled = true

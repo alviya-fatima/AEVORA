@@ -21,12 +21,14 @@ from openjarvis.memory.store import (
     create_fact_store,
     load_configured_facts,
 )
+from openjarvis.memory.supermemory import SupermemoryFactStore
 
 __all__ = [
     "Fact",
     "FactStore",
     "FactExtractor",
     "LocalFactStore",
+    "SupermemoryFactStore",
     "MemoryService",
     "build_memory_service",
     "create_fact_store",

@@ -46,6 +46,11 @@ def _create_backend(
             if not api_key:
                 return None
             return backend_cls(api_key=api_key)
+        elif key == "wispr-flow":
+            api_key = os.environ.get("WISPR_FLOW_API_KEY", "")
+            if not api_key:
+                return None
+            return backend_cls(api_key=api_key)
         else:
             return backend_cls()
     except Exception:
@@ -72,8 +77,14 @@ def get_speech_backend(config: "JarvisConfig") -> Optional["SpeechBackend"]:
         except Exception:
             return None
 
+    # Wispr Flow is the preferred cloud STT when its key is configured: it is
+    # context-aware and avoids downloading local Whisper models.
+    order = DISCOVERY_ORDER
+    if os.environ.get("WISPR_FLOW_API_KEY", "").strip():
+        order = ["wispr-flow", *DISCOVERY_ORDER]
+
     # Auto-discovery: try each in priority order
-    for key in DISCOVERY_ORDER:
+    for key in order:
         backend = _create_backend(key, config)
         if backend is None:
             continue

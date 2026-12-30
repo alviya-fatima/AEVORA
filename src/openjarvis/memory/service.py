@@ -45,7 +45,7 @@ class MemoryService:
     def __init__(
         self,
         store: FactStore,
-        extractor: FactExtractor,
+        extractor: FactExtractor | None,
         *,
         event_bus: EventBus | None = None,
         scanner: Any = None,
@@ -248,6 +248,18 @@ class MemoryService:
             # from "nothing to extract" in the logs.
             logger.info("Memory extraction skipped: injection detected in exchange")
             return
+        ingest = getattr(self._store, "ingest_exchange", None)
+        if callable(ingest) and getattr(self._store, "remote_enabled", True):
+            try:
+                stored = ingest(user_text, assistant_text)
+            except Exception:  # noqa: BLE001 - a bad job must not kill the worker
+                logger.debug("Supermemory exchange ingest failed", exc_info=True)
+                return
+            if stored:
+                logger.debug("Memory service ingested exchange into Supermemory")
+            return
+        if self._extractor is None:
+            return
         facts = self._extractor.extract(user_text, assistant_text)
         if not facts:
             return
@@ -283,6 +295,16 @@ class MemoryService:
     def fact_count(self) -> int:
         return self._store.count()
 
+    def recall(self, query: str, limit: int = 5) -> List[Fact]:
+        """Return recallable facts, using remote semantic search when available."""
+        recall_fn = getattr(self._store, "recall", None)
+        if callable(recall_fn):
+            try:
+                return list(recall_fn(query, limit=limit))
+            except Exception:  # noqa: BLE001 - fall back to local list
+                logger.debug("Memory recall failed; using local facts", exc_info=True)
+        return [fact for fact in self._store.list() if fact.trusted_for_recall]
+
 
 def build_memory_service(
     config: Any,
@@ -306,20 +328,27 @@ def build_memory_service(
     mem = getattr(config, "memory", None)
     if mem is None or not getattr(mem, "enabled", False):
         return None
-    if engine is None:
-        return None
-
-    model = getattr(mem, "extraction_model", "") or default_model
-    if not model:
-        logger.debug("Memory service disabled: no extraction model available")
-        return None
 
     store = create_fact_store(
         getattr(mem, "backend", "local"),
         path=getattr(mem, "facts_path", None),
         max_facts=getattr(mem, "max_facts", 1000),
+        namespace=getattr(mem, "supermemory_namespace", None),
+        base_url=getattr(mem, "supermemory_base_url", None),
     )
-    extractor = FactExtractor(engine, model)
+    ingest = getattr(store, "ingest_exchange", None)
+    store_handles_ingest = callable(ingest) and bool(
+        getattr(store, "remote_enabled", True)
+    )
+    extractor: FactExtractor | None = None
+    if not store_handles_ingest:
+        if engine is None:
+            return None
+        model = getattr(mem, "extraction_model", "") or default_model
+        if not model:
+            logger.debug("Memory service disabled: no extraction model available")
+            return None
+        extractor = FactExtractor(engine, model)
     return MemoryService(
         store,
         extractor,

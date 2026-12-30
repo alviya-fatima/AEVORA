@@ -49,9 +49,12 @@ memory, benchmarks and evals work exactly as in the upstream docs under
 - **No upstream update nags:** the PyPI check no longer polls upstream
   `OpenJarvis`; opt out locally with `AEVORA_NO_UPDATE_CHECK=1`.
 - **AEVORA voice styles:** ElevenLabs TTS defaults to the AEVORA female voice
-  (Sarah) and supports `AEVORA_VOICE_STYLE=female|male` (male = George), with
-  `ELEVENLABS_API_KEY` (and optional `ELEVENLABS_VOICE_ID`). The same two styles
-  exist in the legacy harness `/voice` command.
+  (Sarah) with `eleven_flash_v2_5` and the legacy harness delivery settings, and
+  supports `AEVORA_VOICE_STYLE=female|male` (male = George), with
+  `ELEVENLABS_API_KEY` (and optional `ELEVENLABS_VOICE_ID`). Set
+  `WISPR_FLOW_API_KEY` to use Wispr Flow's context-aware speech-to-text instead
+  of local Whisper (auto discovery prefers it when the key is present). The
+  same two voice styles exist in the legacy harness `/voice` command.
 - **GUI branding:** the web/desktop UI now says AEVORA (title, setup screen,
   chat placeholder, Tauri window/product name, package name `aevora-chat`).
   Internal identifiers (localStorage keys, API headers, deep-link scheme,

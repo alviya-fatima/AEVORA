@@ -308,6 +308,28 @@ class TestChatCompletions:
         assert len(denied) == 1
         assert denied[0].data["agent_id"] == "server-agent"
 
+    def test_engine_connection_error_returns_meaningful_502(self):
+        from openjarvis.engine._base import EngineConnectionError
+
+        engine = _make_engine()
+        engine.generate.side_effect = EngineConnectionError(
+            "Grok CLI failed (exit 1): API error (status 402 Payment Required): "
+            "out of credits"
+        )
+        client = TestClient(create_app(engine, "test-model", config=_test_config()))
+
+        resp = client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "test-model",
+                "messages": [{"role": "user", "content": "Hello"}],
+            },
+        )
+
+        assert resp.status_code == 502
+        assert "402 Payment Required" in resp.json()["detail"]
+        assert "out of credits" in resp.json()["detail"]
+
     def test_basic_completion(self, client):
         resp = client.post(
             "/v1/chat/completions",

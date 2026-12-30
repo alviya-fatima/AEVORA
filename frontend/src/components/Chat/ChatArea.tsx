@@ -179,28 +179,28 @@ export function ChatArea() {
           </button>
         </div>
       )}
-      <div
-        ref={listRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto"
-      >
-        {isEmpty ? (
-          <div className="flex flex-col items-center justify-center h-full px-4">
+      {isEmpty ? (
+        <div className="flex-1 overflow-y-auto flex items-center justify-center px-4 py-6 chat-start-enter">
+          <div className="w-full max-w-[720px] flex flex-col items-center">
             <div
               className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4"
               style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
             >
               <Sparkles size={24} />
             </div>
-            <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-text)' }}>
+            <h2 className="text-2xl font-semibold mb-2" style={{ color: 'var(--color-text)' }}>
               {getGreeting()}
             </h2>
-            <p className="text-sm text-center max-w-sm mb-6" style={{ color: 'var(--color-text-secondary)' }}>
+            <p className="text-sm text-center max-w-md mb-4" style={{ color: 'var(--color-text-secondary)' }}>
               Ask anything. Your AI runs locally — private, fast, and always available.
             </p>
 
+            {/* The composer lives in the start screen and moves into the
+                conversation workspace as soon as the first message is sent. */}
+            <InputArea />
+
             {/* Quick action hints */}
-            <div className="flex gap-3">
+            <div className="flex flex-wrap justify-center gap-3 mt-4">
               <button
                 onClick={() => navigate('/data-sources')}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs cursor-pointer transition-colors"
@@ -231,35 +231,45 @@ export function ChatArea() {
               </button>
             </div>
           </div>
-        ) : (
-          <div className="max-w-[var(--chat-max-width)] mx-auto px-4 py-6">
-            {messages.map((msg, i) => {
-              const isLastAssistant =
-                i === messages.length - 1 && msg.role === 'assistant';
-              return (
-                <MessageBubble
-                  key={msg.id}
-                  message={msg}
-                  isLive={isLastAssistant && isCurrentChatStreaming}
-                />
-              );
-            })}
-            {(() => {
-              if (!isCurrentChatStreaming || streamState.content !== '') return null;
-              // For research messages the ResearchTimeline handles its own
-              // pre-content loading state — suppress the generic dots.
-              const last = messages[messages.length - 1];
-              if (last?.role === 'assistant' && last.isResearch) return null;
-              return (
-                <div className="flex justify-start mb-4">
-                  <StreamingDots phase={streamState.phase} />
-                </div>
-              );
-            })()}
+        </div>
+      ) : (
+        <>
+          <div
+            ref={listRef}
+            onScroll={handleScroll}
+            className="flex-1 overflow-y-auto chat-workspace-enter"
+          >
+            <div className="max-w-[var(--chat-max-width)] mx-auto px-4 py-6">
+              {messages.map((msg, i) => {
+                const isLastAssistant =
+                  i === messages.length - 1 && msg.role === 'assistant';
+                return (
+                  <MessageBubble
+                    key={msg.id}
+                    message={msg}
+                    isLive={isLastAssistant && isCurrentChatStreaming}
+                  />
+                );
+              })}
+              {(() => {
+                if (!isCurrentChatStreaming || streamState.content !== '') return null;
+                // For research messages the ResearchTimeline handles its own
+                // pre-content loading state — suppress the generic dots.
+                const last = messages[messages.length - 1];
+                if (last?.role === 'assistant' && last.isResearch) return null;
+                return (
+                  <div className="flex justify-start mb-4">
+                    <StreamingDots phase={streamState.phase} />
+                  </div>
+                );
+              })()}
+            </div>
           </div>
-        )}
-      </div>
-      <InputArea />
+          <div className="chat-composer-dock">
+            <InputArea />
+          </div>
+        </>
+      )}
     </div>
   );
 }
