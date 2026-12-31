@@ -642,9 +642,10 @@ export function InputArea() {
     maxTokens,
   ]);
 
-  // Hands-free voice: say "voice" to arm, speak commands normally, "stop" to
-  // exit. While a reply is streaming or being read aloud only "stop" is
-  // honored so the microphone does not feed the AI's own voice back as input.
+  // Hands-free voice: the listener arms automatically; saying "AEVORA" wakes
+  // voice mode and runs any command in the same breath, while "stop" exits.
+  // While a reply is streaming or being read aloud only "stop" is honored so
+  // the microphone does not feed the AI's own voice back as input.
   const voiceBusy = streamState.isStreaming || ttsState !== 'idle';
 
   const handleVoiceStop = useCallback(() => {
@@ -678,7 +679,9 @@ export function InputArea() {
   const prevVoiceActiveRef = useRef(false);
   useEffect(() => {
     if (voiceModeActive && !prevVoiceActiveRef.current) {
-      toast.success('Voice mode on — ask a question, or say "Stop"', { duration: 2500 });
+      toast.success('AEVORA is listening — ask a question, or say "Stop"', {
+        duration: 2500,
+      });
     }
     prevVoiceActiveRef.current = voiceModeActive;
   }, [voiceModeActive]);
@@ -726,11 +729,11 @@ export function InputArea() {
               title={
                 voiceModeActive
                   ? 'Voice mode is on — say "Stop" or click to turn off'
-                  : 'Hands-free voice — say "voice" to start, or click'
+                  : 'Hands-free voice — say "AEVORA" to start, or click'
               }
             >
               <Mic size={12} />
-              {voiceModeActive ? 'Voice mode on — say "Stop"' : 'Voice — say "voice"'}
+              {voiceModeActive ? 'Voice mode on — say "Stop"' : 'Voice — say "AEVORA"'}
             </button>
           )}
         </div>

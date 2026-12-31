@@ -863,7 +863,7 @@ export function SettingsPage() {
             </SettingRow>
             <SettingRow
               label="Hands-free voice"
-              description='Say "voice" to talk hands-free; replies play aloud until you say "Stop". Uses browser speech recognition (Chrome/Edge work best).'
+              description='The listener arms automatically; say "AEVORA" or "Hey AEVORA" to talk hands-free. Replies play aloud until you say "Stop". Idle speech is ignored unless it includes the name. Uses browser speech recognition (Chrome/Edge work best).'
             >
               <button
                 onClick={() => { updateSettings({ voiceWakeEnabled: !settings.voiceWakeEnabled }); showSaved(); }}

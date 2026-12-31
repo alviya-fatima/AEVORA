@@ -108,7 +108,7 @@ interface Settings {
   speechEnabled: boolean;
   voiceOutputEnabled: boolean;
   voiceAutoplay: boolean;
-  // Hands-free wake listener: say "voice" to start, "stop" to end.
+  // Auto-armed hands-free wake listener: say "AEVORA" to start, "stop" to end.
   voiceWakeEnabled: boolean;
   // IANA time zone for dates in answers; '' = this device's zone.
   timeZone: string;

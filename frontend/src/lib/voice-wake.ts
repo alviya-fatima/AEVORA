@@ -2,21 +2,22 @@
  * Pure parser for hands-free voice mode phrases.
  *
  * Idle (not active):
- *   "voice" / "voice mode" / "hey voice"      -> wake (turn voice mode on)
- *   "voice, what is the weather"               -> command (wake + run it)
- *   "voice mode on" / "turn on voice mode"     -> wake
- *   "stop" / "stop listening" / "voice off"    -> ignore (not listening yet)
- *   anything else                              -> ignore
+ *   "AEVORA" / "Hey AEVORA" / "OK AEVORA"      -> wake (turn voice mode on)
+ *   "AEVORA, what is the weather"               -> command (wake + run it)
+ *   "AEVORA voice mode on"                      -> wake
+ *   "stop" / "stop listening" / "voice off"     -> ignore (not listening yet)
+ *   anything else                               -> ignore
  *
  * Active (voice mode on):
- *   "stop" / "stop listening" / "voice off" / "voice mode off" / "stand by"
+ *   "stop" / "stop listening" / "AEVORA stop" / "voice off" / "stand by"
  *                                              -> stop (leave voice mode)
- *   "voice, stop"                              -> stop
- *   "voice" alone                              -> ignore (stay in voice mode)
- *   any other utterance                        -> command (sent to the AI)
+ *   "AEVORA" alone                              -> ignore (stay in voice mode)
+ *   any other utterance                         -> command (sent to the AI)
  *
- * Only whole-utterance stop phrases count, so "stop the timer" or "don't stop
- * believing" are still treated as normal commands, not as a request to exit.
+ * Recognition speech-transcription aliases for the name (for example
+ * "Avora" or "Evora") are accepted. Legacy "voice" wake phrases remain
+ * supported as aliases. Only whole-utterance stop phrases count, so "stop the
+ * timer" or "don't stop believing" are still treated as normal commands.
  */
 export type VoiceUtterance =
   | { type: 'wake' }
@@ -47,9 +48,26 @@ export const VOICE_STOP_PHRASES: readonly string[] = [
 ];
 
 export const VOICE_START_PHRASES: readonly string[] = [
+  'aevora',
+  'hey aevora',
+  'ok aevora',
+  'okay aevora',
+  'hi aevora',
+  'aevora voice',
+  'aevora voice mode',
+  'aevora voice mode on',
+  'a vora',
+  'hey a vora',
+  'avora',
+  'hey avora',
+  'evora',
+  'hey evora',
   'voice',
   'voice mode',
   'voice mode on',
+  'hey voice',
+  'ok voice',
+  'okay voice',
   'turn on voice mode',
   'start voice mode',
   'enable voice mode',
@@ -58,9 +76,12 @@ export const VOICE_START_PHRASES: readonly string[] = [
 const STOP_SET = new Set(VOICE_STOP_PHRASES);
 const START_SET = new Set(VOICE_START_PHRASES);
 
-// Optional greeting ("hey voice", "ok, voice") followed by "voice" or
-// "voice mode", then either end of utterance or a separator and a command.
 const WAKE_RE =
+  /^(?:(?:hi|hey|ok|okay)[\s,]+)?(?:aevora|a\s+vora|avora|evora)(?=$|[\s,:.!?;])\s*[,:.!?;]?\s*(.*)$/;
+
+// Legacy wake phrase: optional greeting, then "voice" or "voice mode",
+// followed by either end of utterance or a separator and a command.
+const LEGACY_VOICE_WAKE_RE =
   /^(?:(?:hi|hey|ok|okay)[\s,]+)?voice(?:\s+mode)?(?=$|[\s,:.!?;])\s*[,:.!?;]?\s*(.*)$/;
 
 function normalize(raw: string): string {
@@ -77,7 +98,7 @@ function stripCommandPunctuation(text: string): string {
 }
 
 function matchWake(text: string): { command: string } | null {
-  const match = WAKE_RE.exec(text);
+  const match = WAKE_RE.exec(text) ?? LEGACY_VOICE_WAKE_RE.exec(text);
   if (!match) return null;
   return { command: stripCommandPunctuation(match[1] ?? '') };
 }

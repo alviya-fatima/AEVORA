@@ -47,11 +47,15 @@ memory, benchmarks and evals work exactly as in the upstream docs under
   package (`uv run aevora chat -e aevora-mini -m aevora-mini`). It is a small
   opt-in project model, not a general assistant; see
   [`docs/user-guide/aevora-mini.md`](docs/user-guide/aevora-mini.md).
-- **AEVORA Council (routed tiny specialists):** `aevora-council` combines the
-  general model with 11 topic specialists (CLI, engines, memory, voice, agents,
-  server, GUI, config, safety, codebase, channels) in one engine
-  (`uv run aevora chat -e aevora-council -m aevora-council`). Questions route
-  by exact trained-question match, then weighted keyword score, with
+- **AEVORA Council (parent-planned tiny specialists):** `aevora-council`
+  combines the general model with 19 topic specialists for 20 local baby nodes
+  (CLI, engines, memory, voice, agents, server, GUI, config, safety, codebase,
+  channels, docs, deploy, testing, security, frontend, research, workflows,
+  troubleshooting) in one engine
+  (`uv run aevora chat -e aevora-council -m aevora-council`). A configured
+  parent LLM plans one to three child calls per request n8n-style and
+  synthesizes multi-child answers; when the parent is unavailable, routing
+  falls back to exact trained-question match then weighted keyword score, with
   `aevora-council/<name>` to force a specialist. Optional Supermemory recall
   can inform routing and completed exchanges are ingested back; memory does
   not train the weights. See
@@ -96,13 +100,18 @@ memory, benchmarks and evals work exactly as in the upstream docs under
   (including the agent loop and Deep Research); image payloads are kept in
   memory for follow-up turns instead of being persisted to localStorage.
 - **Hands-free voice mode:** with Settings → Speech → Hands-free voice enabled
-  (default true on browsers that support the Web Speech API), say **"voice"**
-  (or click the **Voice** pill next to Deep Research) to turn voice mode on,
-  then speak normally. Each reply is read aloud automatically via backend TTS
-  or the browser's `speechSynthesis` fallback, and the microphone keeps
-  listening for the next command. Say **"stop"** (or "stop listening", "voice
-  off", "stand by") to stop playback/generation and leave voice mode; click the
-  pill to toggle it as well. While AEVORA is streaming or speaking, only the
+  (default true on browsers that support the Web Speech API), the microphone
+  listener arms automatically; no `/voice` command or click is needed. Say
+  **"AEVORA"** or **"Hey AEVORA"** (common recognizer spellings such as
+  "Avora" or "Evora" also work) to turn voice mode on, or say **"AEVORA, what
+  is the weather?"** to wake and run a command in one breath. Idle speech is
+  ignored unless it includes the name. From then on speak normally; each reply
+  is read aloud automatically via backend TTS or the browser's
+  `speechSynthesis` fallback, and the microphone keeps listening for the next
+  command. Say **"stop"** (or "stop listening", "AEVORA stop", "voice off",
+  "stand by") to stop playback/generation and leave voice mode; the **Voice**
+  pill next to Deep Research can still toggle it manually. Legacy "voice" wake
+  phrases remain aliases. While AEVORA is streaming or speaking, only the
   standalone stop phrases are accepted so its own voice is not fed back as a
   command. The wake/stop parser lives in
   `frontend/src/lib/voice-wake.ts`; streaming and speaking share the hook

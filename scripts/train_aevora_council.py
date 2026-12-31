@@ -866,6 +866,694 @@ SPECIALISTS: list[dict] = [
             ),
         ],
     },
+    {
+        "name": "docs",
+        "title": "Documentation and guides",
+        "description": "Where AEVORA docs live and how to read them.",
+        "doc_paths": [
+            "README.md",
+            "docs/index.md",
+            "docs/getting-started/quickstart.md",
+            "docs/user-guide/cli.md",
+            "docs/user-guide/aevora-mini.md",
+            "docs/user-guide/aevora-council.md",
+        ],
+        "keywords": [
+            ["docs", 4],
+            ["documentation", 4],
+            ["guide", 3],
+            ["guides", 3],
+            ["readme", 4],
+            ["mkdocs", 4],
+            ["quickstart", 4],
+            ["manual", 3],
+        ],
+        "qa": [
+            (
+                "Where are the user guides?",
+                "User guides live in the docs/user-guide directory.",
+            ),
+            (
+                "How do I preview the docs?",
+                "Run uv run mkdocs serve to preview the documentation.",
+            ),
+            (
+                "Where is the quickstart guide?",
+                "docs/getting-started/quickstart.md",
+            ),
+            (
+                "How do I read the AEVORA README?",
+                "Open README.md in the repository root.",
+            ),
+            (
+                "What docs cover AEVORA Mini?",
+                "Read docs/user-guide/aevora-mini.md.",
+            ),
+            (
+                "What docs cover AEVORA Council?",
+                "Read docs/user-guide/aevora-council.md.",
+            ),
+            ("Where is the CLI guide?", "docs/user-guide/cli.md"),
+            (
+                "How do I learn the commands?",
+                "Read the CLI guide in docs/user-guide/cli.md.",
+            ),
+            (
+                "Where is the config reference?",
+                "docs/getting-started/configuration.md",
+            ),
+            (
+                "How do I get help with AEVORA?",
+                "Run aevora --help or read the user guides in docs.",
+            ),
+            (
+                "What is in the docs index?",
+                "docs/index.md is the documentation home page.",
+            ),
+            (
+                "How do I navigate docs online?",
+                "Use the navigation sidebar in the docs site.",
+            ),
+        ],
+    },
+    {
+        "name": "deploy",
+        "title": "Deployment and operations",
+        "description": "Docker, Render, server ports, and service setup.",
+        "doc_paths": [
+            "docs/deployment/docker.md",
+            "docs/deployment/api-server.md",
+            "docs/deployment/render.md",
+            "docs/user-guide/system-access.md",
+            "deploy/docker/docker-compose.yml",
+            "render.yaml",
+        ],
+        "keywords": [
+            ["deploy", 4],
+            ["deployment", 4],
+            ["docker", 4],
+            ["compose", 4],
+            ["container", 3],
+            ["render", 4],
+            ["render.yaml", 4],
+            ["systemd", 4],
+            ["blueprint", 4],
+            ["production", 3],
+            ["image", 3],
+            ["port", 2],
+        ],
+        "qa": [
+            (
+                "How do I start Docker Compose?",
+                "Run docker compose up -d in the deploy/docker directory.",
+            ),
+            (
+                "What port does the Docker server use?",
+                "The jarvis service listens on port 8000.",
+            ),
+            (
+                "How do I deploy to Render?",
+                "Apply the render.yaml Blueprint as a new Render service.",
+            ),
+            (
+                "What port does Render use?",
+                "The Render Blueprint pins the server to port 10000.",
+            ),
+            (
+                "How do I build the Docker image?",
+                "Run docker build -f deploy/docker/Dockerfile .",
+            ),
+            (
+                "What API key does Docker need?",
+                "Set OPENJARVIS_API_KEY before starting the container.",
+            ),
+            (
+                "How do I run AEVORA as a service?",
+                "Install the systemd unit from deploy/systemd.",
+            ),
+            (
+                "Where is the Compose file?",
+                "deploy/docker/docker-compose.yml",
+            ),
+            (
+                "Where are deployment docs?",
+                "docs/deployment has Docker, Render, and server guides.",
+            ),
+            (
+                "How do I deploy AEVORA?",
+                "Use deploy/docker or render.yaml and set an API key.",
+            ),
+            (
+                "Does Render support persistent disks?",
+                "No, the free Render Blueprint service uses no disk.",
+            ),
+            (
+                "How do I fix Render port issues?",
+                "Change PORT and --port together in render.yaml.",
+            ),
+            (
+                "What runs with the Docker server?",
+                "Docker Compose also starts an Ollama container.",
+            ),
+            (
+                "How do I check Docker health?",
+                "Request the /health endpoint on port 8000.",
+            ),
+        ],
+    },
+    {
+        "name": "testing",
+        "title": "Tests and quality checks",
+        "description": "Pytest, Vitest, Ruff, CI, and build commands.",
+        "doc_paths": [
+            "pyproject.toml",
+            "frontend/package.json",
+            "tests/engine/test_aevora_council.py",
+            ".github/workflows/ci.yml",
+            ".github/workflows/frontend.yml",
+            "scripts/security/audit_dependencies.py",
+        ],
+        "keywords": [
+            ["test", 4],
+            ["tests", 4],
+            ["pytest", 4],
+            ["vitest", 4],
+            ["ruff", 4],
+            ["lint", 3],
+            ["format", 3],
+            ["regression", 3],
+            ["ci", 2],
+            ["npm test", 4],
+        ],
+        "qa": [
+            (
+                "How do I run frontend tests?",
+                "Run npm test in the frontend directory.",
+            ),
+            (
+                "How do I build the frontend?",
+                "Run npm run build in the frontend directory.",
+            ),
+            (
+                "How do I run Ruff lint?",
+                "Run uv run ruff check . in the repository root.",
+            ),
+            (
+                "How do I check formatting?",
+                "Run uv run ruff format --check . to verify formatting.",
+            ),
+            (
+                "How do I run one pytest test?",
+                "Run uv run pytest path/to/test_file.py::test_name.",
+            ),
+            (
+                "What CI checks pull requests?",
+                "GitHub Actions runs Python tests and frontend checks.",
+            ),
+            (
+                "How do I run Mini tests?",
+                "Run uv run pytest tests/engine/test_aevora_mini.py.",
+            ),
+            (
+                "How do I run Council tests?",
+                "Run uv run pytest tests/engine/test_aevora_council.py.",
+            ),
+            (
+                "What framework runs frontend tests?",
+                "The frontend uses Vitest for its tests.",
+            ),
+            ("What runs Python tests?", "Python tests use pytest."),
+            (
+                "Where are the Python tests?",
+                "Python tests live in the tests directory.",
+            ),
+            (
+                "How are tests run in CI?",
+                "CI runs pytest and frontend checks on every pull request.",
+            ),
+            (
+                "How do I lint Python code?",
+                "Run uv run ruff check . to lint Python code.",
+            ),
+            (
+                "How do I format Python code?",
+                "Run uv run ruff format . to format Python code.",
+            ),
+            (
+                "How do I run the Mini test file?",
+                "Use pytest tests/engine/test_aevora_mini.py.",
+            ),
+        ],
+    },
+    {
+        "name": "security",
+        "title": "Security and guardrails",
+        "description": "GuardrailsEngine, scanners, audits, and file policy.",
+        "doc_paths": [
+            "docs/architecture/security.md",
+            "docs/user-guide/security.md",
+            "docs/user-guide/data-boundary-scan.md",
+            "src/openjarvis/security/__init__.py",
+            "src/openjarvis/security/file_policy.py",
+            "src/openjarvis/security/audit.py",
+            "scripts/security/audit_dependencies.py",
+        ],
+        "keywords": [
+            ["security", 4],
+            ["guardrail", 4],
+            ["guardrails", 4],
+            ["secret", 4],
+            ["secrets", 4],
+            ["audit", 3],
+            ["scanner", 4],
+            ["sandbox", 4],
+            ["ssrf", 4],
+            ["policy", 2],
+            ["pii", 4],
+            ["injection", 3],
+        ],
+        "qa": [
+            (
+                "Is security scanning mandatory?",
+                "No, security scanning is opt-in and composable.",
+            ),
+            (
+                "What is GuardrailsEngine?",
+                "A wrapper that scans inputs and outputs around any engine.",
+            ),
+            (
+                "What modes does GuardrailsEngine support?",
+                "WARN, REDACT, and BLOCK modes.",
+            ),
+            (
+                "What is AuditLogger?",
+                "It records security events in a local SQLite database.",
+            ),
+            (
+                "What does SecretScanner do?",
+                "It finds secrets such as API keys and tokens.",
+            ),
+            (
+                "What is file_policy.py?",
+                "It checks whether a file path is sensitive.",
+            ),
+            (
+                "What is BoundaryGuard?",
+                "It scans prompts and outputs for secrets, PII, and policy issues.",
+            ),
+            (
+                "How do I audit dependencies?",
+                "Run uv run python scripts/security/audit_dependencies.py.",
+            ),
+            (
+                "How do I scan my host?",
+                "Run aevora scan to check host security posture.",
+            ),
+            (
+                "How do I run a data-boundary scan?",
+                "Run aevora scan --data-boundaries.",
+            ),
+            (
+                "What does the SSRF scanner check?",
+                "ssrf.py checks URLs for server-side request forgery risks.",
+            ),
+            ("Where is the security module?", "src/openjarvis/security"),
+            (
+                "Does AEVORA sandbox subprocesses?",
+                "Yes, subprocess_sandbox.py constrains subprocess execution.",
+            ),
+            (
+                "Are prompts scanned before inference?",
+                "Yes, GuardrailsEngine scans prompts before inference.",
+            ),
+            (
+                "What does the PII scanner find?",
+                "It detects personal data such as emails and phone numbers.",
+            ),
+        ],
+    },
+    {
+        "name": "frontend",
+        "title": "Web UI and voice controls",
+        "description": "React UI, settings, voice mode, and chat input.",
+        "doc_paths": [
+            "frontend/package.json",
+            "frontend/src/lib/voice-wake.ts",
+            "frontend/src/hooks/useVoiceMode.ts",
+            "frontend/src/lib/store.ts",
+            "frontend/src/pages/SettingsPage.tsx",
+            "frontend/src/components/Chat/InputArea.tsx",
+        ],
+        "keywords": [
+            ["frontend", 4],
+            ["ui", 3],
+            ["react", 4],
+            ["settings", 3],
+            ["voice", 3],
+            ["wake", 4],
+            ["microphone", 4],
+            ["chat", 2],
+            ["button", 2],
+            ["vite", 4],
+            ["browser", 2],
+        ],
+        "qa": [
+            (
+                "What framework is the frontend built with?",
+                "React, TypeScript, and Vite.",
+            ),
+            ("Where is the frontend code?", "frontend/src"),
+            (
+                "How do I start the frontend dev server?",
+                "Run npm run dev in the frontend directory.",
+            ),
+            (
+                "Which command builds the frontend?",
+                "npm run build in the frontend directory.",
+            ),
+            (
+                "What does the Settings page control?",
+                "Theme, voice, wake-word, and app preferences.",
+            ),
+            (
+                "How do I enable hands-free voice?",
+                "Turn on Hands-free voice in Settings.",
+            ),
+            (
+                "What wakes AEVORA voice mode?",
+                "Say AEVORA or Hey AEVORA to activate voice mode.",
+            ),
+            (
+                "Does voice mode need /voice?",
+                "No, saying AEVORA wakes voice mode automatically.",
+            ),
+            (
+                "How do I stop voice mode?",
+                "Say stop listening or voice off.",
+            ),
+            (
+                "What is useVoiceMode.ts?",
+                "The React hook that manages voice mode state.",
+            ),
+            (
+                "How does the mic button work?",
+                "It toggles listening and shows mic status in chat.",
+            ),
+            (
+                "Where are frontend tests?",
+                "frontend/src/lib/voice-wake.test.ts",
+            ),
+            (
+                "Which command runs frontend tests?",
+                "npm test in the frontend directory.",
+            ),
+            (
+                "What is voiceWakeEnabled?",
+                "A stored setting that arms automatic voice wake detection.",
+            ),
+            (
+                "What does InputArea.tsx do?",
+                "It renders the chat input, voice pill, and mic button.",
+            ),
+            (
+                "What is Zustand used for?",
+                "Zustand stores frontend state such as chat and settings.",
+            ),
+            (
+                "Where is the Settings page?",
+                "frontend/src/pages/SettingsPage.tsx",
+            ),
+        ],
+    },
+    {
+        "name": "research",
+        "title": "Deep research and citations",
+        "description": "Multi-hop document research with cited reports.",
+        "doc_paths": [
+            "docs/user-guide/deep-research.md",
+            "docs/architecture/query-flow.md",
+            "docs/getting-started/configuration.md",
+            "src/openjarvis/agents/deep_research.py",
+            "src/openjarvis/agents/research_loop.py",
+        ],
+        "keywords": [
+            ["research", 4],
+            ["deep research", 5],
+            ["citation", 4],
+            ["citations", 4],
+            ["sources", 3],
+            ["hops", 4],
+            ["report", 3],
+            ["indexed", 3],
+            ["web_search", 4],
+            ["multi-hop", 4],
+        ],
+        "qa": [
+            (
+                "How do I start Deep Research?",
+                "Ask the deep_research agent or toggle Deep Research in chat.",
+            ),
+            (
+                "What does Deep Research return?",
+                "An answer with inline citations and a list of sources.",
+            ),
+            (
+                "Which tools does Deep Research use?",
+                "knowledge_search, scan_chunks, think, and web_search.",
+            ),
+            (
+                "Does Deep Research search my documents?",
+                "Yes, it searches your indexed local documents.",
+            ),
+            (
+                "How do I add documents for research?",
+                "Run aevora memory index PATH to index documents.",
+            ),
+            (
+                "What is the Deep Research hop limit?",
+                "Deep Research can reason across up to eight hops.",
+            ),
+            (
+                "Can Deep Research search the web?",
+                "Yes, web_search is a fallback when local sources are thin.",
+            ),
+            (
+                "Where is DeepResearchAgent?",
+                "src/openjarvis/agents/deep_research.py",
+            ),
+            (
+                "Does Deep Research run in the background?",
+                "No, it runs only when you ask a research question.",
+            ),
+            (
+                "What is the research_loop module?",
+                "It drives iterative search loops for deep research.",
+            ),
+            (
+                "How do I read the Deep Research guide?",
+                "docs/user-guide/deep-research.md",
+            ),
+            (
+                "What is a cited research report?",
+                "An answer that lists sources for every factual claim.",
+            ),
+            (
+                "Does Deep Research use personal sources?",
+                "Yes, it can search email, Slack, and documents.",
+            ),
+            (
+                "How does Deep Research cite sources?",
+                "It uses inline citations and ends with a Sources list.",
+            ),
+            (
+                "Can I disable Deep Research?",
+                "Yes, choose another agent instead of deep_research.",
+            ),
+        ],
+    },
+    {
+        "name": "workflows",
+        "title": "Request routing and orchestration",
+        "description": "Parent planner dispatch and child node workflows.",
+        "doc_paths": [
+            "docs/architecture/query-flow.md",
+            "docs/user-guide/aevora-council.md",
+            "docs/user-guide/scheduler.md",
+            "docs/deployment/api-server.md",
+            "docs/user-guide/agents.md",
+        ],
+        "keywords": [
+            ["workflow", 4],
+            ["workflows", 4],
+            ["route", 3],
+            ["routing", 3],
+            ["parent", 4],
+            ["planner", 4],
+            ["dispatch", 4],
+            ["fan out", 4],
+            ["fan-out", 4],
+            ["multi-agent", 4],
+            ["n8n", 4],
+            ["orchestr", 3],
+            ["scheduler", 3],
+            ["schedule", 3],
+            ["trigger", 3],
+            ["pipeline", 3],
+        ],
+        "qa": [
+            (
+                "How does AEVORA route a request?",
+                "The parent planner picks child nodes, then they answer.",
+            ),
+            (
+                "What is n8n-style routing?",
+                "A request-triggered parent dispatches work to child nodes.",
+            ),
+            (
+                "What LLM plans Council requests?",
+                "The configured engine plans child calls, with local fallback.",
+            ),
+            (
+                "Can the parent call several nodes?",
+                "Yes, it can dispatch up to three child calls at once.",
+            ),
+            (
+                "Do Council nodes wake on a schedule?",
+                "No, Council nodes run only inside a user request.",
+            ),
+            (
+                "What happens if the parent fails?",
+                "Council falls back to local exact and keyword routing.",
+            ),
+            (
+                "How are child answers combined?",
+                "The parent synthesizes multiple answers into one response.",
+            ),
+            (
+                "Can I force one Council specialist?",
+                "Yes, use aevora-council/<specialist> as the model.",
+            ),
+            (
+                "What is a child node?",
+                "A tiny AEVORA model that answers one specialist domain.",
+            ),
+            (
+                "What starts a workflow?",
+                "A chat request or API call to AEVORA starts it.",
+            ),
+            (
+                "Does the parent answer directly?",
+                "No, it plans child calls and can synthesize their answers.",
+            ),
+            (
+                "How many child nodes exist?",
+                "AEVORA Council has twenty tiny baby nodes.",
+            ),
+            (
+                "What is the Council general node?",
+                "It uses AEVORA Mini weights for general questions.",
+            ),
+            (
+                "Are workflows stored in a database?",
+                "No, routing happens live for each user request.",
+            ),
+        ],
+    },
+    {
+        "name": "troubleshooting",
+        "title": "Fixing common problems",
+        "description": "Voice, server, model, and configuration failures.",
+        "doc_paths": [
+            "docs/getting-started/quickstart.md",
+            "docs/getting-started/configuration.md",
+            "docs/deployment/api-server.md",
+            "docs/user-guide/cli.md",
+            "docs/user-guide/aevora-council.md",
+            "README.md",
+        ],
+        "keywords": [
+            ["troubleshoot", 4],
+            ["troubleshooting", 4],
+            ["problem", 3],
+            ["problems", 3],
+            ["issue", 3],
+            ["issues", 3],
+            ["error", 3],
+            ["errors", 3],
+            ["fix", 4],
+            ["failing", 3],
+            ["fails", 3],
+            ["broken", 4],
+            ["refus", 3],
+            ["stuck", 3],
+            ["conflict", 3],
+            ["401", 4],
+            ["402", 4],
+            ["blank", 3],
+        ],
+        "qa": [
+            (
+                "Why is voice recognition failing?",
+                "Use Chrome or Edge and allow microphone access.",
+            ),
+            (
+                "Why does the voice wake word not work?",
+                "Use Chrome or Edge and allow microphone permission.",
+            ),
+            (
+                "Why does the model output gibberish?",
+                "Tiny models know only their corpus; use a larger engine.",
+            ),
+            (
+                "How do I reset AEVORA config?",
+                "Move ~/.aevora/config.toml aside, then run aevora init.",
+            ),
+            (
+                "Where are AEVORA logs?",
+                "Inspect terminal output or systemd or Docker logs.",
+            ),
+            (
+                "Why is the server refusing to start?",
+                "Install the server extra or check the startup error.",
+            ),
+            (
+                "How do I fix a port conflict?",
+                "Change the port or stop the process already using 8000.",
+            ),
+            (
+                "Why does Grok return a 402 error?",
+                "Grok credits are exhausted; top up or switch engines.",
+            ),
+            (
+                "Why can't AEVORA find my model?",
+                "Start the engine and choose a model it can serve.",
+            ),
+            (
+                "How do I check my AEVORA setup?",
+                "Run uv run aevora doctor to check your setup.",
+            ),
+            (
+                "Why is the frontend blank?",
+                "Run the dev server and check the browser console.",
+            ),
+            (
+                "Why is the API returning 401?",
+                "Set or check OPENJARVIS_API_KEY in the server environment.",
+            ),
+            (
+                "Why does the frontend fail to connect?",
+                "Start the API server and check its URL and port.",
+            ),
+            (
+                "Why is training loss stuck high?",
+                "Train longer or add more relevant training text.",
+            ),
+            (
+                "Why does AEVORA ignore my question?",
+                "Use a clearer question matching its trained domain.",
+            ),
+        ],
+    },
 ]
 
 

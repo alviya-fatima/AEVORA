@@ -50,7 +50,7 @@ export function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor 
 }
 
 export interface UseVoiceModeOptions {
-  /** settings.voiceWakeEnabled — when false, no listener runs at all. */
+  /** settings.voiceWakeEnabled — when true the listener arms automatically. */
   enabled: boolean;
   /** True while the AI is streaming or speaking; only "stop" is honored. */
   busy: boolean;
@@ -165,7 +165,9 @@ export function useVoiceMode({
         wantedRef.current = false;
         clearRestartTimer();
         useVoiceModeStore.getState().setActive(false);
-        setError('Microphone access is blocked. Click Voice to allow it.');
+        setError(
+          'Microphone access is blocked. Allow microphone access, then click Voice to retry.',
+        );
         return;
       }
       if (code === 'audio-capture') {
