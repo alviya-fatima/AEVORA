@@ -41,6 +41,21 @@ memory, benchmarks and evals work exactly as in the upstream docs under
   alias); `aevora-eval` / `openjarvis-eval` for evals.
 - **Identity:** AEVORA startup banner, help text, and default assistant system
   prompt ("identify yourself as AEVORA").
+- **AEVORA Mini (built-in tiny model):** `aevora-mini` is a real
+  character-level transformer trained from scratch on AEVORA docs, source, and
+  project Q&A pairs, with NumPy-only CPU inference and weights bundled in the
+  package (`uv run aevora chat -e aevora-mini -m aevora-mini`). It is a small
+  opt-in project model, not a general assistant; see
+  [`docs/user-guide/aevora-mini.md`](docs/user-guide/aevora-mini.md).
+- **AEVORA Council (routed tiny specialists):** `aevora-council` combines the
+  general model with 11 topic specialists (CLI, engines, memory, voice, agents,
+  server, GUI, config, safety, codebase, channels) in one engine
+  (`uv run aevora chat -e aevora-council -m aevora-council`). Questions route
+  by exact trained-question match, then weighted keyword score, with
+  `aevora-council/<name>` to force a specialist. Optional Supermemory recall
+  can inform routing and completed exchanges are ingested back; memory does
+  not train the weights. See
+  [`docs/user-guide/aevora-council.md`](docs/user-guide/aevora-council.md).
 - **State directory:** defaults to `~/.aevora` (same folder the old AEVORA
   harness used). Override with `AEVORA_HOME` / `AEVORA_CONFIG`; legacy
   `OPENJARVIS_HOME` / `OPENJARVIS_CONFIG` remain supported.

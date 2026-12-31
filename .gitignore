@@ -48,6 +48,9 @@ Thumbs.db
 *.db
 *.jsonl
 *.npz
+# The AEVORA Mini and Council model weights are checked-in runtime assets.
+!src/openjarvis/engine/aevora_mini_weights.npz
+!src/openjarvis/engine/aevora_council/*.npz
 *.log
 results/
 logs/

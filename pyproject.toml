@@ -40,6 +40,8 @@ dependencies = [
     "fsspec>=2026.6.0",
     "lxml>=6.2.1",
     "multidict>=6.9.1",
+    # NumPy-only inference for the built-in AEVORA Mini engine.
+    "numpy>=1.24",
     "openai>=1.30",
     "nvidia-ml-py>=12.560.30",
     "posthog>=3.0",

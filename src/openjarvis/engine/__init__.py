@@ -6,6 +6,8 @@ import importlib
 import logging
 
 # Import engine modules to trigger @EngineRegistry.register() decorators
+import openjarvis.engine.aevora_council  # noqa: F401
+import openjarvis.engine.aevora_mini  # noqa: F401
 import openjarvis.engine.grok_cli  # noqa: F401
 import openjarvis.engine.nim  # noqa: F401
 import openjarvis.engine.ollama  # noqa: F401
